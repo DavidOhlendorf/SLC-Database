@@ -2,6 +2,7 @@
 
 from django.conf import settings
 from django.core.paginator import Paginator
+from django.core.exceptions import ValidationError
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
@@ -19,10 +20,10 @@ from django.views.decorators.http import require_GET, require_POST
 
 from waves.models import Wave, WaveQuestion
 
-from .models import Variable, QuestionVariableWave
+from .models import Variable, QuestionVariableWave, ValLab
 from questions.models import Question
 from django.db.models import Prefetch, Q, F
-from django.db import transaction
+from django.db import transaction, IntegrityError
 
 from .forms import VariableForm
 
@@ -516,6 +517,22 @@ class VariableUpdateView(EditorRequiredMixin, UpdateView):
 
         return super().dispatch(request, *args, **kwargs)
 
+    def get_initial(self):
+        initial = super().get_initial()
+
+        vallab = self.object.vallab
+
+        initial["vallab_source_id"] = (
+            vallab.pk if vallab else None
+        )
+
+        initial["vallab_source_updated_at"] = (
+            vallab.updated_at.isoformat()
+            if vallab else ""
+        )
+
+        return initial
+
     # Erweiterung des Formulars um Daten-Attribute für die JS-Validierung
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
@@ -527,14 +544,219 @@ class VariableUpdateView(EditorRequiredMixin, UpdateView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
+
         ctx["back_url"] = self.request.GET.get("back", "")
-        ctx["varname_check_url"] = reverse("variables:variable_varname_check")
-        ctx["can_delete"] = not QuestionVariableWave.objects.filter(variable=self.object, wave__is_locked=True).exists()
+        ctx["varname_check_url"] = reverse(
+            "variables:variable_varname_check"
+        )
+        ctx["can_delete"] = not QuestionVariableWave.objects.filter(
+            variable=self.object,
+            wave__is_locked=True,
+        ).exists()
+
+        # Informationen zum Wertelabelcontainer
+        vallab = self.object.vallab
+
+        ctx["vallab"] = vallab
+        ctx["vallab_is_locked"] = (
+            vallab.is_locked if vallab else False
+        )
+        ctx["vallab_usage_count"] = (
+            vallab.variables.count() if vallab else 0
+        )
+        ctx["vallab_value_count"] = (
+            len(vallab.values or []) if vallab else 0
+        )
+        ctx["vallab_preview"] = (
+            vallab.values_sorted[:10] if vallab else []
+        )
+
         return ctx
 
     def form_valid(self, form):
-        messages.success(self.request, "Variable gespeichert.")
-        return super().form_valid(form)
+
+        action = form.cleaned_data["vallab_action"]
+
+        name = form.cleaned_data.get("vallab_name")
+        values = form.cleaned_data.get("vallab_values")
+
+        source_id = form.cleaned_data.get("vallab_source_id")
+        source_updated_at = form.cleaned_data.get(
+            "vallab_source_updated_at"
+        )
+
+        try:
+            with transaction.atomic():
+
+                # 1. Aktuellen Stand der Variable abrufen
+                current_variable = get_object_or_404(
+                    Variable.objects.select_for_update(),
+                    pk=self.object.pk,
+                )
+
+                # 2. Sperrstatus der Variable erneut prüfen
+                variable_is_locked = (
+                    current_variable.waves.filter(
+                        is_locked=True
+                    ).exists()
+                    or QuestionVariableWave.objects.filter(
+                        variable=current_variable,
+                        wave__is_locked=True,
+                    ).exists()
+                )
+
+                if variable_is_locked:
+                    form.add_error(
+                        "vallab_action",
+                        "Diese Variable gehört inzwischen zu "
+                        "einer abgeschlossenen Befragung."
+                    )
+                    return self.form_invalid(form)
+
+                # 3. Zwischenzeitliche Änderung der
+                #    Containerzuordnung prüfen
+                if action != "keep":
+                    if source_id != current_variable.vallab_id:
+                        form.add_error(
+                            "vallab_action",
+                            "Die Containerzuordnung wurde "
+                            "zwischenzeitlich verändert. "
+                            "Bitte lade die Seite neu."
+                        )
+                        return self.form_invalid(form)
+
+                # Aktuelle Zuordnung zunächst beibehalten
+                target_id = current_variable.vallab_id
+
+                # 4. Gewünschte Containeraktion durchführen
+
+                if action in ("create", "duplicate"):
+
+                    container = ValLab(
+                        vallabname=name,
+                        values=values,
+                    )
+
+                    if not self.validate_container(form, container):
+                        return self.form_invalid(form)
+
+                    container.save()
+
+                    target_id = container.pk
+
+                elif action == "edit":
+
+                    container = ValLab.objects.select_for_update().get(
+                        pk=current_variable.vallab_id
+                    )
+
+                    # Sperrstatus des Containers erneut prüfen
+                    if container.is_locked:
+                        form.add_error(
+                            "vallab_action",
+                            "Dieser Werte-Container ist gesperrt "
+                            "und kann nicht verändert werden."
+                        )
+                        return self.form_invalid(form)
+
+                    # Zwischenzeitliche Bearbeitung prüfen
+                    if (
+                        container.updated_at.isoformat()
+                        != source_updated_at
+                    ):
+                        form.add_error(
+                            "vallab_action",
+                            "Dieser Werte-Container wurde "
+                            "zwischenzeitlich verändert. "
+                            "Bitte lade die Seite neu."
+                        )
+                        return self.form_invalid(form)
+
+                    container.vallabname = name
+                    container.values = values
+
+                    if not self.validate_container(form, container):
+                        return self.form_invalid(form)
+
+                    container.save()
+
+                    target_id = container.pk
+
+                elif action == "unlink":
+
+                    target_id = None
+
+                # 5. Container zuordnen und Variable speichern
+                form.instance.vallab_id = target_id
+
+                response = super().form_valid(form)
+
+        except IntegrityError:
+
+            # Namenskonflikt durch parallele Speicherung
+            if action in ("create", "duplicate", "edit"):
+
+                conflicts = ValLab.objects.filter(
+                    vallabname=name
+                )
+
+                if action == "edit":
+                    conflicts = conflicts.exclude(pk=source_id)
+
+                if conflicts.exists():
+                    form.add_error(
+                        "vallab_name",
+                        "Dieser Containername ist bereits vergeben."
+                    )
+                    return self.form_invalid(form)
+
+            # Andere Datenbankfehler nicht verschleiern
+            raise
+
+        messages.success(
+            self.request,
+            "Variable gespeichert."
+        )
+
+        return response
+
+    @staticmethod
+    def validate_container(form, container):
+        """
+        Führt die vollständige Modellvalidierung durch
+        und überträgt Fehler in das Variablenformular.
+        """
+        try:
+            container.full_clean()
+
+        except ValidationError as exc:
+
+            field_mapping = {
+                "vallabname": "vallab_name",
+                "values": "vallab_values",
+            }
+
+            for field, errors in exc.error_dict.items():
+
+                form_field = field_mapping.get(
+                    field,
+                    "vallab_action"
+                )
+
+                for error in errors:
+
+                    if field == "vallabname" and error.code == "unique":
+                        form.add_error(
+                            form_field,
+                            "Dieser Containername ist bereits vergeben."
+                        )
+                    else:
+                        form.add_error(form_field, error)
+
+            return False
+
+        return True
+    
 
     def get_success_url(self):
         back = self.request.GET.get("back") or self.request.POST.get("back_url") or ""

@@ -1,6 +1,5 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from django.utils.safestring import mark_safe
 from import_export.admin import ImportExportModelAdmin
 from .resources import ValLabResource, VariableResource
 
@@ -96,13 +95,21 @@ class ValLabAdmin(ImportExportModelAdmin, admin.ModelAdmin):
 
     def values_preview(self, obj):
         import json
+
         try:
-            pretty = json.dumps(obj.values or [], ensure_ascii=False, indent=2)
+            pretty = json.dumps(
+                obj.values or [],
+                ensure_ascii=False,
+                indent=2
+            )
         except Exception:
             pretty = str(obj.values)
+
         return format_html(
-            '<pre style="white-space: pre-wrap; font-family: monospace; '
-            'border:1px solid #ddd; padding:8px; border-radius:6px; background:#fafafa;">{}</pre>',
-            mark_safe(pretty)
+            '<pre style="white-space: pre-wrap; '
+            'font-family: monospace; '
+            'border:1px solid #ddd; padding:8px; '
+            'border-radius:6px; background:#fafafa;">{}</pre>',
+            pretty
         )
     values_preview.short_description = "Werte (Vorschau)"

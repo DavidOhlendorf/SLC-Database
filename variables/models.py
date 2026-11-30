@@ -26,35 +26,67 @@ class VariableQuerySet(models.QuerySet):
 
 def validate_vallab_values(value):
     """
-    Erwartet eine Liste von Dicts mit Keys: value (int), order (int), text (str).
-    Beispiel: [{"value":1, "order":1, "text":"Ja"}, ...]
+    Erwartet eine Liste von Dicts mit Keys:
+    value (int), order (int), text (str).
     """
     if value is None:
         return
+
     if not isinstance(value, list):
         raise ValidationError("values muss eine Liste sein.")
+
     orders = []
+    values = []
+
     for i, item in enumerate(value, start=1):
         if not isinstance(item, dict):
-            raise ValidationError(f"Eintrag {i} ist kein Objekt (Dict).")
+            raise ValidationError(
+                f"Eintrag {i} ist kein Objekt (Dict)."
+            )
+
         missing = {"value", "order", "text"} - set(item.keys())
+
         if missing:
-            raise ValidationError(f"Eintrag {i} fehlt/fehlen Schlüssel: {', '.join(sorted(missing))}.")
+            raise ValidationError(
+                f"Eintrag {i} fehlt/fehlen Schlüssel: "
+                f"{', '.join(sorted(missing))}."
+            )
+
         if not isinstance(item["value"], int):
-            raise ValidationError(f"Eintrag {i}: 'value' muss Integer sein.")
+            raise ValidationError(
+                f"Eintrag {i}: 'value' muss Integer sein."
+            )
+
         if not isinstance(item["order"], int):
-            raise ValidationError(f"Eintrag {i}: 'order' muss Integer sein.")
+            raise ValidationError(
+                f"Eintrag {i}: 'order' muss Integer sein."
+            )
+
         if not isinstance(item["text"], str):
-            raise ValidationError(f"Eintrag {i}: 'text' muss String sein.")
+            raise ValidationError(
+                f"Eintrag {i}: 'text' muss String sein."
+            )
+
         orders.append(item["order"])
+        values.append(item["value"])
+
     if len(orders) != len(set(orders)):
-        raise ValidationError("Die 'order'-Werte müssen innerhalb eines Labelsets eindeutig sein.")
+        raise ValidationError(
+            "Die 'order'-Werte müssen innerhalb "
+            "eines Labelsets eindeutig sein."
+        )
+
+    if len(values) != len(set(values)):
+        raise ValidationError(
+            "Die Werte müssen innerhalb "
+            "eines Labelsets eindeutig sein."
+        )
 
 
 class ValLab(models.Model):
     legacy_id = models.IntegerField(null=True, blank=True, unique=True, db_index=True)
     vallabname = models.CharField(max_length=255, unique=True)
-    values = models.JSONField(default=list, validators=[validate_vallab_values],help_text="Liste von Objekten mit Schlüsseln value (int), order (int), text (str).")
+    values = models.JSONField(default=list, blank=True, validators=[validate_vallab_values],help_text="Liste von Objekten mit Schlüsseln value (int), order (int), text (str).")
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -68,6 +100,21 @@ class ValLab(models.Model):
     @property
     def values_sorted(self):
         return sorted(self.values, key=lambda x: x.get("order", 0)) if isinstance(self.values, list) else []
+
+    @property
+    def is_locked(self):
+        """
+        Ein Wertelabelcontainer ist gesperrt, sobald mindestens
+        eine ihn verwendende Variable einer gesperrten
+        Befragung zugeordnet ist.
+        """
+        if self.pk is None:
+            return False
+
+        return self.variables.filter(
+            Q(waves__is_locked=True)
+            | Q(question_variable_wave_links__wave__is_locked=True)
+        ).exists()
 
     # Hilfsfunktionen
     def as_choices(self):

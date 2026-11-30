@@ -4,6 +4,7 @@
 {% block extra_js %}
     <script src="{% static 'js/builder/variable_varname_livecheck.js' %}"></script>
     <script src="{% static 'js/ui/tooltips.js' %}"></script>
+    <script src="{% static 'js/builder/vallab_editor.js' %}"></script>
 {% endblock %}
 
 {% block content %}
@@ -92,6 +93,8 @@
 
       </div>
     </div>
+
+    {% include "variables/includes/_vallab_card.html" %}
 
     <div class="d-flex justify-content-between align-items-center gap-2">
       <div class="d-flex gap-2">

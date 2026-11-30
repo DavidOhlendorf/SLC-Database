@@ -1,0 +1,329 @@
+<div class="card entity-card tone-variable mb-3"
+     id="vallab-card">
+
+  <div class="card-body">
+
+    <h5 class="mb-3">
+      <i class="fa-solid fa-tags me-2"></i>Wertelabel
+    </h5>
+
+    <!-- Versteckte Formularfelder -->
+    {{ form.vallab_action }}
+    {{ form.vallab_name }}
+    {{ form.vallab_values }}
+    {{ form.vallab_source_id }}
+    {{ form.vallab_source_updated_at }}
+
+    <!-- Validierungsfehler -->
+    {% for error in form.vallab_action.errors %}
+      <div class="alert alert-danger py-2">{{ error }}</div>
+    {% endfor %}
+
+    {% for error in form.vallab_name.errors %}
+      <div class="alert alert-danger py-2">{{ error }}</div>
+    {% endfor %}
+
+    {% for error in form.vallab_values.errors %}
+      <div class="alert alert-danger py-2">{{ error }}</div>
+    {% endfor %}
+
+    {% for error in form.vallab_source_id.errors %}
+        <div class="alert alert-danger py-2">{{ error }}</div>
+    {% endfor %}
+
+        {% for error in form.vallab_source_updated_at.errors %}
+        <div class="alert alert-danger py-2">{{ error }}</div>
+    {% endfor %}
+
+    
+    <!-- Anzeige des aktuellen Containers -->
+    <div id="vallab-display">
+
+      {% if vallab %}
+
+        <!-- Containerinformationen -->
+        <div class="mb-3">
+
+          <div class="fw-semibold fs-5 mb-2">
+            {{ vallab.vallabname }}
+
+            {% if vallab_is_locked %}
+              <i class="fa-solid fa-lock text-muted ms-2"></i>
+            {% endif %}
+          </div>
+
+          <div class="small text-muted mt-1">
+
+            <span class="me-3">
+              <i class="fa-solid fa-list me-1"></i>
+              {{ vallab_value_count }} Werte
+            </span>
+
+            <span>
+              <i class="fa-solid fa-link me-1"></i>
+              von {{ vallab_usage_count }} Variable(n) verwendet
+            </span>
+
+          </div>
+
+        </div>
+
+        <!-- Hinweis bei gesperrtem Container -->
+        {% if vallab_is_locked %}
+
+          <div class="alert alert-secondary small py-2">
+            <i class="fa-solid fa-lock me-1"></i>
+            Dieser Werte-Container wird in mindestens einer
+            abgeschlossenen Befragung verwendet und kann
+            daher nicht verändert werden. Du kannst ihn
+            jedoch duplizieren.
+          </div>
+
+        {% endif %}
+
+        <!-- Vorschau der Wertelabel -->
+        {% if vallab_preview %}
+
+          <div class="table-responsive">
+
+            <table class="table table-sm align-middle mb-2">
+
+              <thead>
+                <tr>
+                  <th style="width: 90px;">Wert</th>
+                  <th>Label</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {% for entry in vallab_preview %}
+                  <tr>
+                    <td>{{ entry.value }}</td>
+                    <td>{{ entry.text }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+
+            </table>
+
+          </div>
+
+          {% if vallab_value_count > 10 %}
+            <div class="small text-muted mb-3">
+              Vorschau: 10 von {{ vallab_value_count }} Werten
+            </div>
+          {% endif %}
+
+        {% else %}
+
+          <p class="small text-muted">
+            Dieser Container enthält noch keine Wertelabel.
+          </p>
+
+        {% endif %}
+
+        <!-- Aktionen bei vorhandenem Container -->
+        <div class="d-flex flex-wrap gap-2 mt-3">
+
+          <button type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  id="vallab-edit-btn"
+                  disabled>
+            <i class="fa-solid fa-pen me-1"></i>
+            Bearbeiten
+          </button>
+
+          <button type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  id="vallab-duplicate-btn"
+                  disabled>
+            <i class="fa-solid fa-copy me-1"></i>
+            Duplizieren
+          </button>
+
+          <button type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  id="vallab-unlink-btn"
+                  disabled>
+            <i class="fa-solid fa-link-slash me-1"></i>
+            Zuordnung lösen
+          </button>
+
+        </div>
+
+      {% else %}
+
+        <!-- Noch kein Container vorhanden -->
+        <div class="text-muted small mb-3">
+          Dieser Variable ist noch kein
+          Werte-Container zugeordnet.
+        </div>
+
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary"
+                id="vallab-create-btn"
+                disabled>
+          <i class="fa-solid fa-plus me-1"></i>
+          Container erstellen
+        </button>
+
+      {% endif %}
+
+    </div>
+
+    <!-- Gemeinsamer Wertelabeleditor -->
+    <div id="vallab-editor"
+        class="d-none"
+        data-source-name="{{ vallab.vallabname|default:'' }}"
+        data-source-id="{{ form.initial.vallab_source_id|default_if_none:'' }}"
+        data-source-updated-at="{{ form.initial.vallab_source_updated_at|default:'' }}"
+        data-locked="{{ vallab_is_locked|yesno:'true,false' }}">
+
+    <h6 id="vallab-editor-title" class="mb-2"></h6>
+
+    <div id="vallab-editor-info"
+        class="alert alert-secondary small py-2 mb-3">
+    </div>
+
+    <div id="vallab-editor-fields">
+
+        <!-- Containername -->
+        <div class="mb-3">
+        <label for="vallab-name-input" class="form-label">
+            Name Werte-Container
+        </label>
+
+        <input type="text"
+                id="vallab-name-input"
+                class="form-control"
+                maxlength="255"
+                autocomplete="off">
+        </div>
+
+        <!-- Wertelabel -->
+        <div class="d-flex justify-content-between
+                    align-items-center mb-2">
+
+        <div class="fw-semibold">
+            Werte (<span id="vallab-row-count">0</span>)
+        </div>
+
+        </div>
+
+        <div class="table-responsive">
+
+        <table class="table table-sm align-middle">
+
+            <thead>
+            <tr>
+                <th style="width: 110px;">Wert</th>
+                <th>Label</th>
+                <th style="width: 45px;"></th>
+            </tr>
+            </thead>
+
+            <tbody id="vallab-editor-rows">
+            </tbody>
+
+        </table>
+
+        </div>
+
+        <!-- Zeilen hinzufügen -->
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary"
+                id="vallab-add-row">
+
+        <i class="fa-solid fa-plus me-1"></i>
+        Wert hinzufügen
+
+        </button>
+
+        <!-- Seitennavigation für große Container -->
+        <div id="vallab-pagination"
+            class="d-flex align-items-center
+                    justify-content-between mt-3 d-none">
+
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary"
+                id="vallab-prev-page">
+
+            <i class="fa-solid fa-chevron-left"></i>
+
+        </button>
+
+        <span id="vallab-page-info"
+                class="small text-muted">
+        </span>
+
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary"
+                id="vallab-next-page">
+
+            <i class="fa-solid fa-chevron-right"></i>
+
+        </button>
+
+        </div>
+
+    </div>
+
+    <hr class="my-3">
+
+    <div class="small text-muted mb-3">
+        <i class="fa-solid fa-info-circle me-1"></i>
+        Änderungen werden erst beim Speichern
+        der Variable übernommen.
+    </div>
+
+    <button type="button"
+            class="btn btn-sm btn-outline-secondary"
+            id="vallab-cancel-btn">
+        Containerbearbeitung abbrechen
+    </button>
+
+    </div>
+
+    <!-- Vorlage für eine einzelne Wertelabelzeile -->
+    <template id="vallab-row-template">
+
+    <tr>
+
+        <td>
+        <input type="text"
+                inputmode="numeric"
+                class="form-control form-control-sm vallab-value"
+                aria-label="Wert">
+        </td>
+
+        <td>
+        <input type="text"
+                class="form-control form-control-sm vallab-text"
+                aria-label="Label">
+        </td>
+
+        <td>
+        <button type="button"
+                class="btn btn-sm btn-outline-danger vallab-remove"
+                title="Wert entfernen"
+                aria-label="Wert entfernen">
+
+            <i class="fa-solid fa-trash"></i>
+
+        </button>
+        </td>
+
+    </tr>
+
+    </template>
+
+    <!-- Vollständige Werte des bisherigen Containers -->
+    {% if vallab %}
+        {{ vallab.values_sorted|json_script:"vallab-source-values" }}
+    {% else %}
+        {{ vallab_preview|json_script:"vallab-source-values" }}
+    {% endif %}
+
+  </div>
+
+</div>
