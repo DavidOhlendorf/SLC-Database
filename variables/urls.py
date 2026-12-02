@@ -21,5 +21,11 @@ urlpatterns = [
     # AJAX-Endpoint für Variable-Schnellerstellung aus Question-Detail
     path("quickcreate/question/", views.VariableQuickCreateForQuestionView.as_view(), name="variable_quickcreate_question"),
 
+    # AJAX: Suche nach Wertelabelcontainern
+    path("vallab/search/", views.ValLabSearchView.as_view(), name="vallab_search",),
+
+    # AJAX: Detailinformationen eines Wertelabelcontainers
+    path("vallab/<int:pk>/detail/", views.ValLabDetailView.as_view(), name="vallab_detail",),
+
 ]
 

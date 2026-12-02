@@ -12,6 +12,7 @@ class VariableForm(forms.ModelForm):
         ("edit", "Bearbeiten"),
         ("duplicate", "Duplizieren"),
         ("unlink", "Zuordnung lösen"),
+        ("select", "Container auswählen"),
     ]
 
     vallab_action = forms.ChoiceField(
@@ -39,6 +40,12 @@ class VariableForm(forms.ModelForm):
 
     vallab_source_updated_at = forms.CharField(
         required=False,
+        widget=forms.HiddenInput(),
+    )
+
+    vallab_target_id = forms.IntegerField(
+        required=False,
+        min_value=1,
         widget=forms.HiddenInput(),
     )
 
@@ -91,6 +98,17 @@ class VariableForm(forms.ModelForm):
 
         # Keine Bearbeitung des Containers erforderlich
         if action in ("keep", "unlink"):
+            return cleaned
+
+        # Bestehenden Container auswählen
+        if action == "select":
+
+            if not cleaned.get("vallab_target_id"):
+                self.add_error(
+                    "vallab_target_id",
+                    "Bitte wähle einen Werte-Container aus."
+                )
+
             return cleaned
 
         # Bearbeiten und Duplizieren setzen einen

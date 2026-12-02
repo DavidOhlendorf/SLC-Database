@@ -13,6 +13,14 @@ document.addEventListener("DOMContentLoaded", function () {
     const editorInfo = get("vallab-editor-info");
     const editorFields = get("vallab-editor-fields");
 
+    // Vorschau eines ausgewählten Containers
+    const selectionPreview = get("vallab-selection-preview");
+    const selectionName = get("vallab-selection-name");
+    const selectionMeta = get("vallab-selection-meta");
+    const selectionValues = get("vallab-selection-values");
+    const selectionHint = get("vallab-selection-hint");
+
+
     // Sichtbare Eingabefelder
     const nameInput = get("vallab-name-input");
     const rowsBody = get("vallab-editor-rows");
@@ -25,6 +33,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const valuesField = get("id_vallab_values");
     const sourceIdField = get("id_vallab_source_id");
     const sourceUpdatedAtField = get("id_vallab_source_updated_at");
+    const targetIdField = get("id_vallab_target_id");
 
     // Seitennavigation
     const pagination = get("vallab-pagination");
@@ -57,9 +66,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
         actionField.value = mode;
 
-        if (mode === "keep" || mode === "unlink") {
+        // Eine Ziel-ID wird ausschließlich bei der
+        // Auswahl eines bestehenden Containers benötigt
+        if (mode !== "select") {
+            targetIdField.value = "";
+        }
+
+        if (["keep", "unlink", "select"].includes(mode)) {
+
             nameField.value = "";
             valuesField.value = "";
+
             return;
         }
 
@@ -168,7 +185,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    function openEditor(action, draft = null) {
+    function openEditor(action, draft = null, templateContainer = null) {
 
         if (action === "edit" && isLocked && draft === null) {
             return;
@@ -184,6 +201,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         mode = action;
         currentPage = 0;
+        selectionPreview.classList.add("d-none");
 
         editorFields.classList.toggle(
             "d-none",
@@ -208,6 +226,28 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 nameInput.value = "";
                 rows = [];
+
+                // Optional einen bestehenden Container
+                // als Vorlage verwenden
+                if (templateContainer !== null) {
+
+                    editorTitle.textContent =
+                        "Neuen Container aus Vorlage erstellen";
+
+                    editorInfo.textContent =
+                        "Vorlage: " + templateContainer.vallabname +
+                        ". Der ursprüngliche Container " +
+                        "bleibt unverändert.";
+
+                    nameInput.value =
+                        templateContainer.vallabname.slice(0, 249)
+                        + "_kopie";
+
+                    rows = templateContainer.values.map(row => ({
+                        value: String(row.value),
+                        text: row.text
+                    }));
+                }
 
                 break;
 
@@ -282,6 +322,117 @@ document.addEventListener("DOMContentLoaded", function () {
         renderRows();
     }
 
+    // Bestehenden Container zur Zuordnung vormerken
+    function openSelection(container, restored = false) {
+
+        if (!restored) {
+            resetSourceFields();
+        }
+
+        mode = "select";
+        rows = [];
+        currentPage = 0;
+        restoreFailed = false;
+
+        nameInput.value = "";
+
+        editorTitle.textContent =
+            "Containerzuordnung ändern";
+
+        editorInfo.textContent =
+            "Der ausgewählte Werte-Container wird " +
+            "dieser Variable zugeordnet. " +
+            "Der Container selbst bleibt unverändert.";
+
+        // Sichtbare Bereiche umschalten
+        display.classList.add("d-none");
+        editor.classList.remove("d-none");
+
+        editorFields.classList.add("d-none");
+        selectionPreview.classList.remove("d-none");
+
+        // Fehler bei der Wiederherstellung abfangen
+        if (!container) {
+
+            restoreFailed = true;
+
+            editorInfo.textContent =
+                "Der ausgewählte Container konnte nicht " +
+                "wiederhergestellt werden. Bitte brich die " +
+                "Containerbearbeitung ab und wähle erneut.";
+
+            selectionPreview.classList.add("d-none");
+
+            return;
+        }
+
+        // Zielcontainer vormerken
+        targetIdField.value = container.id;
+
+        selectionName.textContent = container.vallabname;
+
+        // Sperrsymbol ergänzen
+        if (container.locked) {
+
+            const lock = document.createElement("i");
+
+            lock.className =
+                "fa-solid fa-lock text-muted ms-2";
+
+            lock.title = "Gesperrter Container";
+
+            selectionName.appendChild(lock);
+        }
+
+        selectionMeta.textContent =
+            `${container.value_count} Werte · ` +
+            `von ${container.usage_count} Variable(n) verwendet`;
+
+        // Vorschau auf maximal 10 Werte begrenzen
+        selectionValues.replaceChildren();
+
+        const preview = container.values.slice(0, 10);
+
+        preview.forEach(entry => {
+
+            const row = document.createElement("tr");
+
+            const valueCell = document.createElement("td");
+            const textCell = document.createElement("td");
+
+            valueCell.textContent = entry.value;
+            textCell.textContent = entry.text;
+
+            row.append(valueCell, textCell);
+
+            selectionValues.appendChild(row);
+        });
+
+        if (preview.length === 0) {
+
+            selectionHint.textContent =
+                "Dieser Container enthält keine Wertelabel.";
+
+        } else if (container.value_count > preview.length) {
+
+            selectionHint.textContent =
+                `Vorschau: ${preview.length} von ` +
+                `${container.value_count} Werten`;
+
+        } else {
+
+            selectionHint.textContent = "";
+        }
+
+        if (restored) {
+
+            editorInfo.textContent +=
+                " Deine bisherige Auswahl wurde wiederhergestellt.";
+        }
+
+        syncFields();
+    }
+
 
     // ========================================
     // 4. Containerbearbeitung abbrechen
@@ -296,6 +447,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         nameInput.value = "";
         rowsBody.replaceChildren();
+        selectionPreview.classList.add("d-none");
+        selectionValues.replaceChildren();
 
         editor.classList.add("d-none");
         display.classList.remove("d-none");
@@ -377,6 +530,18 @@ document.addEventListener("DOMContentLoaded", function () {
     function restoreDraft() {
 
         const action = actionField.value || "keep";
+
+        // Auswahl eines bestehenden Containers wiederherstellen
+        if (action === "select") {
+
+            const container = JSON.parse(
+                get("vallab-target-preview").textContent
+            );
+
+            openSelection(container, true);
+
+            return;
+        }
 
         // Nur bei einer laufenden Containeraktion
         // ist eine Wiederherstellung erforderlich
@@ -476,6 +641,23 @@ document.addEventListener("DOMContentLoaded", function () {
         syncFields();
     });
 
+    // ========================================
+    // Kommunikation mit der Containersuche
+    // ========================================
+
+    // Bestehenden Container auswählen
+    card.addEventListener("vallab:select", function (event) {
+
+        openSelection(event.detail);
+
+    });
+
+    // Bestehenden Container als Vorlage verwenden
+    card.addEventListener("vallab:template", function (event) {
+
+        openEditor("create", null, event.detail);
+
+    });
 
     // ========================================
     // 9. Initialisierung

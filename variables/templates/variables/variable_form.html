@@ -5,6 +5,7 @@
     <script src="{% static 'js/builder/variable_varname_livecheck.js' %}"></script>
     <script src="{% static 'js/ui/tooltips.js' %}"></script>
     <script src="{% static 'js/builder/vallab_editor.js' %}"></script>
+    <script src="{% static 'js/builder/vallab_search.js' %}"></script>
 {% endblock %}
 
 {% block content %}
@@ -128,6 +129,8 @@
       </div>
     </div>
   </form>
+
+  {% include "variables/includes/_vallab_search_modal.html" %}
 
   <!-- Löschbestätigungsmodal -->
   <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">

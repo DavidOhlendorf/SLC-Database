@@ -22,7 +22,7 @@ from waves.models import Wave, WaveQuestion
 
 from .models import Variable, QuestionVariableWave, ValLab
 from questions.models import Question
-from django.db.models import Prefetch, Q, F
+from django.db.models import Prefetch, Q, F, Count, Exists, OuterRef, Func, IntegerField
 from django.db import transaction, IntegrityError
 
 from .forms import VariableForm
@@ -571,6 +571,40 @@ class VariableUpdateView(EditorRequiredMixin, UpdateView):
             vallab.values_sorted[:10] if vallab else []
         )
 
+        # Vorgemerkte Containerzuordnung nach einem
+        # Validierungsfehler wiederherstellen
+        ctx["vallab_target_preview"] = None
+
+        form = ctx["form"]
+
+        if form.is_bound and form["vallab_action"].value() == "select":
+
+            try:
+                selected_id = form.fields["vallab_target_id"].clean(
+                    form["vallab_target_id"].value()
+                )
+            except ValidationError:
+                selected_id = None
+
+            if selected_id:
+
+                selected = ValLab.objects.filter(
+                    pk=selected_id
+                ).first()
+
+                if selected:
+
+                    values = selected.values_sorted
+
+                    ctx["vallab_target_preview"] = {
+                        "id": selected.pk,
+                        "vallabname": selected.vallabname,
+                        "locked": selected.is_locked,
+                        "usage_count": selected.variables.count(),
+                        "value_count": len(values),
+                        "values": values[:10],
+                    }
+
         return ctx
 
     def form_valid(self, form):
@@ -579,6 +613,8 @@ class VariableUpdateView(EditorRequiredMixin, UpdateView):
 
         name = form.cleaned_data.get("vallab_name")
         values = form.cleaned_data.get("vallab_values")
+
+        selected_id = form.cleaned_data.get("vallab_target_id")
 
         source_id = form.cleaned_data.get("vallab_source_id")
         source_updated_at = form.cleaned_data.get(
@@ -685,6 +721,25 @@ class VariableUpdateView(EditorRequiredMixin, UpdateView):
                 elif action == "unlink":
 
                     target_id = None
+
+                elif action == "select":
+
+                    container = (
+                        ValLab.objects
+                        .select_for_update()
+                        .filter(pk=selected_id)
+                        .first()
+                    )
+
+                    if container is None:
+                        form.add_error(
+                            "vallab_target_id",
+                            "Der ausgewählte Werte-Container "
+                            "existiert nicht mehr."
+                        )
+                        return self.form_invalid(form)
+
+                    target_id = container.pk
 
                 # 5. Container zuordnen und Variable speichern
                 form.instance.vallab_id = target_id
@@ -981,4 +1036,135 @@ class VariableQuickCreateForQuestionView(EditorRequiredMixin, View):
             "ok": True,
             "variable": {"id": v.id, "varname": v.varname},
             "redirect_url": redirect_url,
+        })
+
+# AJAX-Endpoint für die Suche nach Wertelabelcontainern
+@method_decorator(require_GET, name="dispatch")
+class ValLabSearchView(EditorRequiredMixin, View):
+
+    results_per_page = 20
+
+    def get(self, request, *args, **kwargs):
+
+        q = (request.GET.get("q") or "").strip()
+
+        # Container, die in abgeschlossenen
+        # Befragungen verwendet werden
+        locked_variables = (
+            Variable.objects
+            .filter(vallab_id=OuterRef("pk"))
+            .filter(
+                Q(waves__is_locked=True)
+                | Q(
+                    question_variable_wave_links__wave__is_locked=True
+                )
+            )
+        )
+
+        containers = ValLab.objects.all()
+
+        # Suche nach Containernamen
+        if q:
+            containers = containers.filter(
+                vallabname__icontains=q
+            )
+
+        # Zusatzinformationen direkt in der Datenbank ermitteln
+        containers = (
+            containers
+            .values("id", "vallabname")
+            .annotate(
+                value_count=Func(
+                    F("values"),
+                    function="jsonb_array_length",
+                    output_field=IntegerField(),
+                ),
+                usage_count=Count(
+                    "variables",
+                    distinct=True,
+                ),
+                locked=Exists(locked_variables),
+            )
+            .order_by("vallabname", "id")
+        )
+
+        paginator = Paginator(
+            containers,
+            self.results_per_page,
+        )
+
+        page_obj = paginator.get_page(
+            request.GET.get("page", 1)
+        )
+
+        return JsonResponse({
+            "query": q,
+            "count": paginator.count,
+            "page": page_obj.number,
+            "num_pages": paginator.num_pages,
+            "has_next": page_obj.has_next(),
+            "has_previous": page_obj.has_previous(),
+            "results": list(page_obj.object_list),
+        })
+
+# AJAX-Endpoint für die Detailinformationen
+# eines Wertelabelcontainers
+@method_decorator(require_GET, name="dispatch")
+class ValLabDetailView(EditorRequiredMixin, View):
+
+    value_preview_limit = 20
+    variable_preview_limit = 20
+
+    def get(self, request, pk, *args, **kwargs):
+
+        container = get_object_or_404(
+            ValLab,
+            pk=pk,
+        )
+
+        values = container.values_sorted
+
+        usage_queryset = (
+            container.variables
+            .order_by("varname", "id")
+        )
+
+        usage_count = usage_queryset.count()
+
+        # Vollständige Wertelabel nur bei expliziter Anforderung
+        full_values = (
+            request.GET.get("full") == "1"
+        )
+
+        if full_values:
+            returned_values = values
+        else:
+            returned_values = values[
+                :self.value_preview_limit
+            ]
+
+        used_by = list(
+            usage_queryset
+            .values("id", "varname", "varlab")[
+                :self.variable_preview_limit
+            ]
+        )
+
+        return JsonResponse({
+            "id": container.pk,
+            "vallabname": container.vallabname,
+            "locked": container.is_locked,
+            "value_count": len(values),
+            "usage_count": usage_count,
+            "updated_at": container.updated_at.isoformat(),
+
+            "values": returned_values,
+            "values_truncated": (
+                len(returned_values) < len(values)
+            ),
+
+            "used_by": used_by,
+            "usage_truncated": (
+                len(used_by) < usage_count
+            ),
         })

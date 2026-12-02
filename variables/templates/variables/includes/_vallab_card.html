@@ -13,6 +13,7 @@
     {{ form.vallab_values }}
     {{ form.vallab_source_id }}
     {{ form.vallab_source_updated_at }}
+    {{ form.vallab_target_id }}
 
     <!-- Validierungsfehler -->
     {% for error in form.vallab_action.errors %}
@@ -31,10 +32,15 @@
         <div class="alert alert-danger py-2">{{ error }}</div>
     {% endfor %}
 
-        {% for error in form.vallab_source_updated_at.errors %}
+    {% for error in form.vallab_source_updated_at.errors %}
         <div class="alert alert-danger py-2">{{ error }}</div>
     {% endfor %}
-
+    
+    {% for error in form.vallab_target_id.errors %}
+        <div class="alert alert-danger py-2">
+            {{ error }}
+        </div>
+    {% endfor %}
     
     <!-- Anzeige des aktuellen Containers -->
     <div id="vallab-display">
@@ -143,6 +149,17 @@
 
           <button type="button"
                   class="btn btn-sm btn-outline-secondary"
+                  id="vallab-change-btn"
+                  data-bs-toggle="modal"
+                  data-bs-target="#vallabSearchModal">
+
+            <i class="fa-solid fa-exchange-alt me-1"></i>
+            Container wechseln
+
+          </button>
+
+          <button type="button"
+                  class="btn btn-sm btn-outline-secondary"
                   id="vallab-unlink-btn"
                   disabled>
             <i class="fa-solid fa-link-slash me-1"></i>
@@ -159,13 +176,30 @@
           Werte-Container zugeordnet.
         </div>
 
-        <button type="button"
-                class="btn btn-sm btn-outline-secondary"
-                id="vallab-create-btn"
-                disabled>
-          <i class="fa-solid fa-plus me-1"></i>
-          Container erstellen
-        </button>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+
+          <button type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  id="vallab-create-btn"
+                  disabled>
+
+            <i class="fa-solid fa-plus me-1"></i>
+            Container erstellen
+
+          </button>
+
+          <button type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  id="vallab-select-existing-btn"
+                  data-bs-toggle="modal"
+                  data-bs-target="#vallabSearchModal">
+
+            <i class="fa-solid fa-magnifying-glass me-1"></i>
+            Bestehenden Container auswählen
+
+          </button>
+
+        </div>
 
       {% endif %}
 
@@ -183,6 +217,41 @@
 
     <div id="vallab-editor-info"
         class="alert alert-secondary small py-2 mb-3">
+    </div>
+
+    <!-- Vorschau eines neu ausgewählten Containers -->
+    <div id="vallab-selection-preview" class="d-none mb-3">
+
+      <div class="fw-semibold fs-5 mb-2"
+          id="vallab-selection-name">
+      </div>
+
+      <div class="small text-muted mb-3"
+          id="vallab-selection-meta">
+      </div>
+
+      <div class="table-responsive">
+
+        <table class="table table-sm align-middle mb-2">
+
+          <thead>
+            <tr>
+              <th style="width: 90px;">Wert</th>
+              <th>Label</th>
+            </tr>
+          </thead>
+
+          <tbody id="vallab-selection-values">
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <div class="small text-muted"
+          id="vallab-selection-hint">
+      </div>
+
     </div>
 
     <div id="vallab-editor-fields">
@@ -322,6 +391,7 @@
         {{ vallab.values_sorted|json_script:"vallab-source-values" }}
     {% else %}
         {{ vallab_preview|json_script:"vallab-source-values" }}
+        {{ vallab_target_preview|json_script:"vallab-target-preview" }}
     {% endif %}
 
   </div>
