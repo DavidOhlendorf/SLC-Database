@@ -26,6 +26,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const rowsBody = get("vallab-editor-rows");
     const rowTemplate = get("vallab-row-template");
     const rowCount = get("vallab-row-count");
+    const copyEditorBtn = get("vallab-copy-editor-btn");
+    const pasteEditorBtn = get("vallab-paste-editor-btn");
 
     // Versteckte Django-Formularfelder
     const actionField = get("id_vallab_action");
@@ -154,6 +156,8 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         rowCount.textContent = rows.length;
+        copyEditorBtn.disabled = rows.length === 0;
+        pasteEditorBtn.disabled = restoreFailed || (mode === "edit" && isLocked);
 
         pagination.classList.toggle(
             "d-none",
@@ -459,7 +463,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ========================================
-    // 5. Aktionsbuttons aktivieren
+    // 5a. Aktionsbuttons aktivieren
     // ========================================
 
     function connectButton(id, action, enabled = true) {
@@ -483,9 +487,215 @@ document.addEventListener("DOMContentLoaded", function () {
     connectButton("vallab-unlink-btn", "unlink");
 
 
+    
+    // ========================================
+    // 5b. Eingefügte Wertelabel analysieren
+    // ========================================
+
+    function analyzePastedValues(
+        data,
+        pasteMode,
+        columnCount
+    ) {
+
+        const importedRows = [];
+        const warnings = [];
+        const errors = [];
+
+        const seenValues = new Set();
+
+
+        // ====================================
+        // Spalten automatisch zuordnen
+        // ====================================
+
+        let valueIndex = 0;
+        const labelIndex = columnCount - 1;
+
+        if (columnCount === 3) {
+
+            const firstIsNumeric =
+                SLCClipboardTable.isNumericColumn(data, 0);
+
+            const secondIsNumeric =
+                SLCClipboardTable.isNumericColumn(data, 1);
+
+            // Erste Spalte nur dann verwenden,
+            // wenn ausschließlich diese numerisch ist
+            valueIndex =
+                firstIsNumeric && !secondIsNumeric
+                    ? 0
+                    : 1;
+
+        } else if (columnCount === 4) {
+
+            // Bei vollständigen Antwortoptionen
+            // immer die beiden rechten Spalten verwenden
+            valueIndex = 2;
+        }
+
+
+        // ====================================
+        // Werte auf mögliche Probleme prüfen
+        // ====================================
+
+        function checkValue(rawValue, description) {
+
+            const value = rawValue.trim();
+
+            if (
+                !/^[+-]?\d+$/.test(value) ||
+                !Number.isSafeInteger(Number(value))
+            ) {
+
+                warnings.push(
+                    `${description}: ` +
+                    "Der Wert muss eine ganze Zahl sein."
+                );
+
+                return;
+            }
+
+            const numericValue = Number(value);
+
+            if (seenValues.has(numericValue)) {
+
+                warnings.push(
+                    `${description}: ` +
+                    `Der Wert ${numericValue} kommt mehrfach vor.`
+                );
+            }
+
+            seenValues.add(numericValue);
+        }
+
+
+        // Beim Anhängen bestehende Werte berücksichtigen
+        if (pasteMode === "append" && data.length) {
+
+            rows.forEach((row, index) => {
+
+                checkValue(
+                    row.value,
+                    `Bestehender Eintrag ${index + 1}`
+                );
+            });
+        }
+
+
+        // ====================================
+        // Eingefügte Zeilen verarbeiten
+        // ====================================
+
+        data.forEach((entry, index) => {
+
+            let value = entry[valueIndex];
+            let label = entry[labelIndex];
+
+
+            // Einzeilige Eingabefelder berücksichtigen
+            if (/[\r\n\u0000]/.test(value + label)) {
+
+                warnings.push(
+                    `Eintrag ${index + 1}: ` +
+                    "Zeilenumbrüche oder Nullzeichen " +
+                    "werden durch Leerzeichen ersetzt."
+                );
+
+                value = value.replace(/[\r\n\u0000]+/g, " ");
+                label = label.replace(/[\r\n\u0000]+/g, " ");
+            }
+
+
+            // Wert prüfen, aber auch bei Warnungen übernehmen
+            checkValue(
+                value,
+                `Eintrag ${index + 1}`
+            );
+
+
+            importedRows.push([
+                value,
+                label
+            ]);
+        });
+
+
+        return {
+            rows: importedRows,
+            warnings: warnings,
+            errors: errors
+        };
+    }
+
+
+    
+
     // ========================================
     // 6. Weitere Bedienelemente
     // ========================================
+
+
+    // Aktuelle Wertelabel in die Zwischenablage kopieren
+    SLCClipboardTable.bindCopyButton(
+        copyEditorBtn,
+        () => rows.map(row => [
+            row.value,
+            row.text
+        ])
+    );
+
+
+    // Wertelabel aus der Zwischenablage übernehmen
+    SLCClipboardTable.bindPasteModal(
+        get("clipboardPasteModal"),
+        {
+
+            analyze: analyzePastedValues,
+
+            apply: function (data, pasteMode) {
+
+                // Nur bei aktiver Containerbearbeitung übernehmen
+                if (
+                    restoreFailed ||
+                    !["create", "edit", "duplicate"].includes(mode) ||
+                    (mode === "edit" && isLocked)
+                ) {
+
+                    throw new Error(
+                        "Der Container kann nicht bearbeitet werden."
+                    );
+                }
+
+                const newRows = data.map(entry => ({
+
+                    value: entry[0],
+                    text: entry[1]
+
+                }));
+
+                if (pasteMode === "replace") {
+
+                    rows = newRows;
+                    currentPage = 0;
+
+                } else {
+
+                    // Zur Seite des ersten neuen Wertes wechseln
+                    currentPage = Math.floor(
+                        rows.length / PAGE_SIZE
+                    );
+
+                    rows = rows.concat(newRows);
+                }
+
+                renderRows();
+            }
+        }
+    );
+
+
+
 
     get("vallab-cancel-btn").addEventListener(
         "click",

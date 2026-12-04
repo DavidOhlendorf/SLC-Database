@@ -35,13 +35,13 @@
     {% for error in form.vallab_source_updated_at.errors %}
         <div class="alert alert-danger py-2">{{ error }}</div>
     {% endfor %}
-    
+
     {% for error in form.vallab_target_id.errors %}
         <div class="alert alert-danger py-2">
             {{ error }}
         </div>
     {% endfor %}
-    
+
     <!-- Anzeige des aktuellen Containers -->
     <div id="vallab-display">
 
@@ -50,13 +50,40 @@
         <!-- Containerinformationen -->
         <div class="mb-3">
 
-          <div class="fw-semibold fs-5 mb-2">
-            {{ vallab.vallabname }}
 
-            {% if vallab_is_locked %}
-              <i class="fa-solid fa-lock text-muted ms-2"></i>
+          <div class="d-flex justify-content-between
+                      align-items-center gap-2 mb-2">
+
+            <div class="fw-semibold fs-5">
+              {{ vallab.vallabname }}
+
+              {% if vallab_is_locked %}
+                <i class="fa-solid fa-lock text-muted ms-2"></i>
+              {% endif %}
+            </div>
+
+            {% if vallab_preview %}
+
+              <button type="button"
+                      class="btn btn-sm btn-link text-secondary px-2"
+                      data-clipboard-source="vallab-source-values"
+                      data-clipboard-columns="value,text"
+                      data-clipboard-tooltip
+                      data-bs-title="Werte kopieren">
+
+                <i class="fa-solid fa-clipboard"
+                   aria-hidden="true"></i>
+
+                <span class="visually-hidden"
+                      data-clipboard-label
+                      aria-live="polite">Werte kopieren</span>
+
+              </button>
+
             {% endif %}
+
           </div>
+
 
           <div class="small text-muted mt-1">
 
@@ -269,13 +296,54 @@
                 autocomplete="off">
         </div>
 
-        <!-- Wertelabel -->
-        <div class="d-flex justify-content-between
-                    align-items-center mb-2">
 
-        <div class="fw-semibold">
-            Werte (<span id="vallab-row-count">0</span>)
-        </div>
+
+        <!-- Wertelabel -->
+        <div class="d-flex flex-wrap justify-content-between
+                    align-items-center gap-2 mb-2">
+
+            <div class="fw-semibold">
+                Werte (<span id="vallab-row-count">0</span>)
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <!-- Werte kopieren -->
+                <button type="button"
+                        class="btn btn-sm btn-link text-secondary px-2"
+                        id="vallab-copy-editor-btn"
+                        data-clipboard-tooltip
+                        data-bs-title="Werte kopieren"
+                        disabled>
+
+                    <i class="fa-solid fa-clipboard"
+                       aria-hidden="true"></i>
+
+                    <span class="visually-hidden"
+                          data-clipboard-label
+                          aria-live="polite">Werte kopieren</span>
+
+                </button>
+
+                <!-- Werte einfügen -->
+
+                <button type="button"
+                        class="btn btn-sm btn-link text-secondary px-2"
+                        id="vallab-paste-editor-btn"
+                        data-bs-toggle="modal"
+                        data-bs-target="#clipboardPasteModal"
+                        data-clipboard-tooltip
+                        data-bs-title="Werte einfügen"
+                        aria-label="Werte einfügen"
+                        disabled>
+
+                    <i class="fa-solid fa-paste"
+                       aria-hidden="true"></i>
+
+                </button>
+
+
+            </div>
 
         </div>
 

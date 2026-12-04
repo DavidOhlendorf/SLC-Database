@@ -7,6 +7,7 @@
     <script src="{% static 'js/builder/question_version_modal.js' %}"></script>
     <script src="{% static 'js/builder/question_reuse_modal.js' %}"></script>
     <script src="{% static 'js/ui/tooltips.js' %}"></script>
+    <script src="{% static 'js/builder/clipboard_table.js' %}"></script>
 {% endblock %}
 
 
@@ -355,6 +356,30 @@
             <div class="accordion-body tone-border-start tone-question">
 
               {% if question.answer_options %}
+
+                <div class="d-flex justify-content-end mb-2">
+
+                  <button type="button"
+                          class="btn btn-sm btn-link text-secondary px-2"
+                          data-clipboard-source="ao-detail-values"
+                          data-clipboard-columns="uid,variable,value,label"
+                          data-clipboard-optional-columns="variable,value"
+                          data-clipboard-tooltip
+                          data-bs-title="Antwortoptionen kopieren">
+
+                    <i class="fa-solid fa-clipboard"
+                       aria-hidden="true"></i>
+                    <span class="visually-hidden"
+                          data-clipboard-label
+                          aria-live="polite">Antwortoptionen kopieren</span>
+
+                  </button>
+
+                </div>
+
+                {{ question.answer_options|json_script:"ao-detail-values" }}
+
+
                 <div class="table-responsive small mb-3">
                   <table class="table table-sm align-middle">
                     <thead>

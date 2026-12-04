@@ -4,6 +4,7 @@
 {% block extra_js %}
     <script src="{% static 'js/builder/variable_varname_livecheck.js' %}"></script>
     <script src="{% static 'js/ui/tooltips.js' %}"></script>
+    <script src="{% static 'js/builder/clipboard_table.js' %}"></script>
     <script src="{% static 'js/builder/vallab_editor.js' %}"></script>
     <script src="{% static 'js/builder/vallab_search.js' %}"></script>
 {% endblock %}
@@ -29,6 +30,20 @@
   <form method="post" novalidate>
     {% csrf_token %}
     <input type="hidden" name="back_url" value="{{ back_url }}">
+
+
+    {% if form.errors %}
+      <div class="alert alert-danger" role="alert">
+        Bitte korrigiere die fehlerhaften Eingaben.
+      </div>
+    {% endif %}
+
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">
+        {{ form.non_field_errors|striptags }}
+      </div>
+    {% endif %}
+
 
     <div class="card entity-card tone-variable mb-3">
       <div class="card-body">
@@ -131,6 +146,8 @@
   </form>
 
   {% include "variables/includes/_vallab_search_modal.html" %}
+
+  {% include "components/clipboard_paste_modal.html" with paste_title="Wertelabel einfügen" paste_tone="tone-variable" %}
 
   <!-- Löschbestätigungsmodal -->
   <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-hidden="true">

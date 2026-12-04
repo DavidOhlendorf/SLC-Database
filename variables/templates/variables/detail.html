@@ -4,6 +4,7 @@
 
 {% block extra_js %}
   <script src="{% static 'js/ui/tooltips.js' %}"></script>
+   <script src="{% static 'js/builder/clipboard_table.js' %}"></script>
 {% endblock %}
 
 
@@ -243,10 +244,40 @@
           aria-labelledby="vallabHeading-{{ variable.id }}">
 
           <div class="accordion-body tone-border-start tone-variable">
+
             {% if variable.vallab %}
-              <p class="small text-muted mb-3">
-                Werte-Container: {{ variable.vallab.vallabname }}
-              </p>
+
+              <div class="d-flex flex-wrap justify-content-between
+                          align-items-center gap-2 mb-3">
+
+                <p class="small text-muted mb-0">
+                  Werte-Container: {{ variable.vallab.vallabname }}
+                </p>
+
+                {% if vallab_values %}
+
+                  <button type="button"
+                          class="btn btn-sm btn-link text-secondary px-2"
+                          data-clipboard-source="vallab-detail-values"
+                          data-clipboard-columns="value,text"
+                          data-clipboard-tooltip
+                          data-bs-title="Werte kopieren">
+
+                    <i class="fa-solid fa-clipboard"
+                       aria-hidden="true"></i>
+
+                    <span class="visually-hidden"
+                          data-clipboard-label
+                          aria-live="polite">Werte kopieren</span>
+
+                  </button>
+
+                  {{ vallab_values|json_script:"vallab-detail-values" }}
+
+                {% endif %}
+
+              </div>
+
 
               {% if vallab_values %}
                 <div class="table-responsive small">
