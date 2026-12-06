@@ -1,0 +1,165 @@
+
+<div class="modal fade"
+     id="clipboardPasteModal"
+     tabindex="-1"
+     aria-labelledby="clipboard-paste-title"
+     aria-hidden="true">
+
+  <div class="modal-dialog modal-lg
+              modal-dialog-centered modal-dialog-scrollable">
+
+    <div class="modal-content">
+
+      <!-- Kopfbereich -->
+      <div class="modal-header">
+
+        <h5 class="modal-title" id="clipboard-paste-title">
+          <i class="fa-solid fa-paste me-2"></i>
+          {{ paste_title }}
+        </h5>
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+                aria-label="Schließen">
+        </button>
+
+      </div>
+
+
+      <!-- Inhalt -->
+      <div class="modal-body">
+
+        <label for="clipboard-paste-input"
+               class="form-label">
+
+          Füge hier Wertelabelcontainer oder Antwortoptionen aus Excel oder der SLCDB ein.
+
+        </label>
+
+        <textarea id="clipboard-paste-input"
+                  class="form-control mb-3"
+                  rows="6"
+                  spellcheck="false"
+                  placeholder="Tabellarische Daten hier einfügen …">
+        </textarea>
+
+
+        <!-- Vorschau -->
+        <h6 class="mb-2">Vorschau</h6>
+
+        <div class="table-responsive"
+             style="max-height: 250px; overflow-y: auto;">
+
+          <table class="table table-sm align-middle mb-2">
+
+
+            <thead>
+              <tr>
+
+                {% if paste_answeroptions %}
+
+                  <th style="width: 90px;">ID</th>
+                  <th style="width: 110px;">Variable</th>
+                  <th style="width: 80px;">Wert</th>
+                  <th>Antworttext</th>
+
+                {% else %}
+
+                  <th style="width: 110px;">Wert</th>
+                  <th>Label</th>
+
+                {% endif %}
+
+              </tr>
+            </thead>
+
+
+            <tbody id="clipboard-paste-preview">
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <div id="clipboard-paste-status"
+             class="small text-muted mb-3"
+             style="white-space: pre-line;"
+             role="status">
+        </div>
+
+        <hr>
+
+
+        <!-- Art der Übernahme -->
+        <h6 class="mb-3">Art der Übernahme</h6>
+
+        <div class="form-check mb-2">
+
+          <input type="radio"
+                 class="form-check-input"
+                 name="clipboard-paste-mode"
+                 id="clipboard-paste-replace"
+                 value="replace"
+                 checked>
+
+          <label class="form-check-label"
+                 for="clipboard-paste-replace">
+            Bestehende Einträge ersetzen
+          </label>
+
+        </div>
+
+        <div class="form-check mb-3">
+
+          <input type="radio"
+                 class="form-check-input"
+                 name="clipboard-paste-mode"
+                 id="clipboard-paste-append"
+                 value="append">
+
+          <label class="form-check-label"
+                 for="clipboard-paste-append">
+            An bestehende Einträge anhängen
+          </label>
+
+        </div>
+
+        <div class="alert alert-secondary small py-2 mb-0">
+
+          <i class="fa-solid fa-info-circle me-1"></i>
+
+          <span id="clipboard-paste-hint"></span>
+
+          Änderungen werden erst beim regulären
+          Speichern in die Datenbank übernommen.
+
+        </div>
+
+      </div>
+
+
+      <!-- Fußbereich -->
+      <div class="modal-footer">
+
+        <button type="button"
+                class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">
+          Abbrechen
+        </button>
+
+        <button type="button"
+                class="btn btn-tone-solid {{ paste_tone }}"
+                id="clipboard-paste-confirm"
+                disabled>
+          Übernehmen
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+

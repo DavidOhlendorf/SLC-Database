@@ -1,0 +1,92 @@
+<div class="modal fade"
+     id="vallabDeleteModal"
+     tabindex="-1"
+     aria-labelledby="vallab-delete-title"
+     aria-hidden="true">
+
+  <div class="modal-dialog modal-dialog-centered">
+
+    <form class="modal-content"
+          id="vallab-delete-form"
+          method="post"
+          data-delete-url="{% url 'variables:vallab_delete' 0 %}">
+
+      {% csrf_token %}
+
+      <!-- Kopfbereich -->
+      <div class="modal-header">
+
+        <h5 class="modal-title"
+            id="vallab-delete-title">
+
+          <i class="fa-solid fa-trash text-danger me-2"></i>
+          Labelcontainer löschen?
+
+        </h5>
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+                aria-label="Schließen">
+        </button>
+
+      </div>
+
+
+      <!-- Inhalt -->
+      <div class="modal-body">
+
+        <p>
+          Möchtest du den Wertelabel-Container
+          <strong id="vallab-delete-name"></strong>
+          endgültig löschen?
+        </p>
+
+        <div id="vallab-delete-usage"
+             class="alert small">
+        </div>
+
+        <p class="small text-muted mb-0">
+
+          Dieser Vorgang kann nicht rückgängig
+          gemacht werden.
+
+        </p>
+
+
+        <div id="vallab-delete-errors"
+             class="alert alert-danger small mt-3 mb-0 d-none"
+             style="white-space: pre-line;"
+             role="alert">
+        </div>
+
+      </div>
+
+
+      <!-- Fußbereich -->
+      <div class="modal-footer">
+
+        <button type="button"
+                class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">
+
+          Abbrechen
+
+        </button>
+
+        <button type="submit"
+                class="btn btn-danger"
+                id="vallab-delete-confirm-btn">
+
+          <i class="fa-solid fa-trash me-1"></i>
+          Container löschen
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>

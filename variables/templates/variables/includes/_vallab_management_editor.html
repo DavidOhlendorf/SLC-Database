@@ -1,0 +1,58 @@
+<div id="vallab-management-editor"
+     class="border rounded p-3 d-none"
+     aria-labelledby="vallab-management-title">
+
+    <h6 id="vallab-management-title"
+        class="mb-3">
+    </h6>
+
+    <div id="vallab-management-info"
+        class="alert alert-secondary small py-2 mb-3">
+    </div>
+
+    <div id="vallab-management-errors"
+        class="alert alert-danger small d-none"
+        role="alert">
+    </div>
+
+
+    <form id="vallab-management-form"
+        data-create-url="{% url 'variables:vallab_create' %}"
+        data-edit-url="{% url 'variables:vallab_edit' 0 %}"
+        novalidate>
+
+        {% csrf_token %}
+
+        <fieldset id="vallab-management-fieldset"
+                class="border-0 p-0 m-0">
+
+            {% include "variables/includes/_vallab_editor_fields.html" %}
+
+        </fieldset>
+
+        <hr class="my-3">
+
+        <div class="d-flex flex-wrap gap-2">
+
+            <button type="submit"
+                    class="btn btn-tone-solid tone-variable"
+                    id="vallab-management-save-btn">
+
+                <i class="fa-solid fa-check me-1"></i>
+                Speichern
+
+            </button>
+
+            <button type="button"
+                    class="btn btn-outline-secondary"
+                    id="vallab-management-cancel-btn">
+
+                Abbrechen
+
+            </button>
+
+        </div>
+
+    </form>
+
+</div>

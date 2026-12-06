@@ -1,0 +1,156 @@
+<div id="vallab-editor-fields">
+
+        <!-- Containername -->
+        <div class="mb-3">
+        <label for="vallab-name-input" class="form-label">
+            Name Werte-Container
+        </label>
+
+        <input type="text"
+                id="vallab-name-input"
+                class="form-control"
+                maxlength="255"
+                autocomplete="off">
+        </div>
+
+
+
+        <!-- Wertelabel -->
+        <div class="d-flex flex-wrap justify-content-between
+                    align-items-center gap-2 mb-2">
+
+            <div class="fw-semibold">
+                Werte (<span id="vallab-row-count">0</span>)
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+
+                <!-- Werte kopieren -->
+                <button type="button"
+                        class="btn btn-sm btn-link text-secondary px-2"
+                        id="vallab-copy-editor-btn"
+                        data-clipboard-tooltip
+                        data-bs-title="Werte kopieren"
+                        disabled>
+
+                    <i class="fa-solid fa-clipboard"
+                       aria-hidden="true"></i>
+
+                    <span class="visually-hidden"
+                          data-clipboard-label
+                          aria-live="polite">Werte kopieren</span>
+
+                </button>
+
+                <!-- Werte einfügen -->
+
+                <button type="button"
+                        class="btn btn-sm btn-link text-secondary px-2"
+                        id="vallab-paste-editor-btn"
+                        data-bs-toggle="modal"
+                        data-bs-target="#clipboardPasteModal"
+                        data-clipboard-tooltip
+                        data-bs-title="Werte einfügen"
+                        aria-label="Werte einfügen"
+                        disabled>
+
+                    <i class="fa-solid fa-paste"
+                       aria-hidden="true"></i>
+
+                </button>
+
+
+            </div>
+
+        </div>
+
+        <div class="table-responsive">
+
+        <table class="table table-sm align-middle">
+
+            <thead>
+            <tr>
+                <th style="width: 110px;">Wert</th>
+                <th>Label</th>
+                <th style="width: 45px;"></th>
+            </tr>
+            </thead>
+
+            <tbody id="vallab-editor-rows">
+            </tbody>
+
+        </table>
+
+        </div>
+
+        <!-- Zeilen hinzufügen -->
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary"
+                id="vallab-add-row">
+
+        <i class="fa-solid fa-plus me-1"></i>
+        Wert hinzufügen
+
+        </button>
+
+        <!-- Seitennavigation für große Container -->
+        <div id="vallab-pagination"
+            class="d-flex align-items-center
+                    justify-content-between mt-3 d-none">
+
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary"
+                id="vallab-prev-page">
+
+            <i class="fa-solid fa-chevron-left"></i>
+
+        </button>
+
+        <span id="vallab-page-info"
+                class="small text-muted">
+        </span>
+
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary"
+                id="vallab-next-page">
+
+            <i class="fa-solid fa-chevron-right"></i>
+
+        </button>
+
+        </div>
+
+    </div>
+
+    <!-- Vorlage für eine einzelne Wertelabelzeile -->
+    <template id="vallab-row-template">
+
+    <tr>
+
+        <td>
+        <input type="text"
+                inputmode="numeric"
+                class="form-control form-control-sm vallab-value"
+                aria-label="Wert">
+        </td>
+
+        <td>
+        <input type="text"
+                class="form-control form-control-sm vallab-text"
+                aria-label="Label">
+        </td>
+
+        <td>
+        <button type="button"
+                class="btn btn-sm btn-outline-danger vallab-remove"
+                title="Wert entfernen"
+                aria-label="Wert entfernen">
+
+            <i class="fa-solid fa-trash"></i>
+
+        </button>
+        </td>
+
+    </tr>
+
+    </template>

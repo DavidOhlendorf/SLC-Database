@@ -1,0 +1,78 @@
+<!-- Modal zur Suche und Auswahl von Wertelabelcontainern -->
+<div class="modal fade"
+     id="vallabSearchModal"
+     tabindex="-1"
+     aria-labelledby="vallab-search-modal-title"
+     aria-hidden="true">
+
+  <div class="modal-dialog modal-xl
+              modal-dialog-centered modal-dialog-scrollable">
+
+    <div class="modal-content">
+
+      <!-- Kopfbereich -->
+      <div class="modal-header">
+
+        <h5 class="modal-title"
+            id="vallab-search-modal-title">
+
+          <i class="fa-solid fa-tags me-2"></i>
+          Werte-Container auswählen
+
+        </h5>
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+                aria-label="Schließen">
+        </button>
+
+      </div>
+
+
+      <!-- Inhalt -->
+      <div class="modal-body">
+
+        {% include "variables/includes/_vallab_browser.html" with vallab_picker=True %}
+
+      </div>
+
+
+      <!-- Fußbereich -->
+      <div class="modal-footer">
+
+        <button type="button"
+                class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">
+
+          Abbrechen
+
+        </button>
+
+        <button type="button"
+                class="btn btn-outline-secondary"
+                id="vallab-search-template-btn"
+                disabled>
+
+          <i class="fa-solid fa-copy me-1"></i>
+          Als Vorlage verwenden
+
+        </button>
+
+        <button type="button"
+                class="btn btn-tone-solid tone-variable"
+                id="vallab-search-select-btn"
+                disabled>
+
+          <i class="fa-solid fa-check me-1"></i>
+          Container auswählen
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
