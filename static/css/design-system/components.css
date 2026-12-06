@@ -594,3 +594,52 @@ button.icon-action--tone:disabled i {
 }
 
 
+/* ==========================================
+   Tone List Groups
+   ========================================== */
+
+.tone-list-group {
+
+  --bs-list-group-active-color:
+    var(--color-on-strong);
+
+  --bs-list-group-active-bg:
+    var(--tone-600);
+
+  --bs-list-group-active-border-color:
+    var(--tone-600);
+
+  --bs-list-group-action-hover-color:
+    var(--tone-800);
+
+  --bs-list-group-action-hover-bg:
+    var(--tone-50);
+
+  --bs-list-group-action-active-color:
+    var(--tone-800);
+
+  --bs-list-group-action-active-bg:
+    var(--tone-100);
+
+}
+
+
+/* ==========================================
+   Tone Links
+   ========================================== */
+
+.tone-link {
+  color: var(--tone-600);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.tone-link:hover {
+  color: var(--tone-700);
+  text-decoration: underline;
+}
+
+.tone-link:focus-visible {
+  outline: 2px solid var(--tone-500);
+  outline-offset: 2px;
+}

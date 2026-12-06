@@ -150,3 +150,47 @@ class VariableForm(forms.ModelForm):
                 self.add_error("vallab_values", exc)
 
         return cleaned
+
+
+
+# Formular für die Bearbeitung
+# von Wertelabelcontainern
+class ValLabForm(forms.Form):
+
+    vallabname = forms.CharField(
+        max_length=255,
+        error_messages={
+            "required":
+                "Bitte gib einen Containernamen ein.",
+
+            "max_length":
+                "Der Containername darf maximal "
+                "255 Zeichen enthalten.",
+        },
+    )
+
+    values = forms.JSONField(
+        required=False,
+        error_messages={
+            "invalid":
+                "Es wurde keine gültige "
+                "Wertelabelliste übergeben.",
+        },
+    )
+
+    updated_at = forms.CharField(
+        required=False,
+        max_length=100,
+    )
+
+
+# Formular für die Löschung eines Wertelabelcontainers
+class ValLabDeleteForm(forms.Form):
+
+    updated_at = forms.CharField(
+        max_length=100,
+    )
+
+    usage_count = forms.IntegerField(
+        min_value=0,
+    )

@@ -1,8 +1,10 @@
 document.addEventListener("DOMContentLoaded", function () {
 
-    const modal = document.getElementById("vallabSearchModal");
+    const browser = document.getElementById("vallab-browser");
 
-    if (!modal) return;
+    if (!browser) return;
+
+    const modal = document.getElementById("vallabSearchModal");
 
     const get = id => document.getElementById(id);
     const card = get("vallab-card");
@@ -41,9 +43,21 @@ document.addEventListener("DOMContentLoaded", function () {
     const selectButton = get("vallab-search-select-btn");
     const templateButton = get("vallab-search-template-btn");
 
+    // Zusätzliche Funktionen der Übersichtsseite
+    const lockFilter = get("vallab-filter-locked");
+    const usageFilter = get("vallab-filter-usage");
+
+    const copyButton = get("vallab-search-copy-btn");
+
+    const showAllUsageButton = get(
+        "vallab-search-show-all-usage"
+    );
+
+    const variableUrl = browser.dataset.variableUrl;
+
     // AJAX-URLs
-    const searchUrl = modal.dataset.searchUrl;
-    const detailUrl = modal.dataset.detailUrl;
+    const searchUrl = browser.dataset.searchUrl;
+    const detailUrl = browser.dataset.detailUrl;
 
     // Aktueller Zustand
     let currentPage = 1;
@@ -65,20 +79,34 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    function getDetailUrl(id, full = false) {
+    function getDetailUrl(
+        id,
+        full = false,
+        fullUsage = false
+    ) {
 
         const url = new URL(
-            detailUrl.replace("/0/detail/", `/${id}/detail/`),
+            detailUrl.replace(
+                "/0/detail/",
+                `/${id}/detail/`
+            ),
             window.location.origin
         );
 
         if (full) {
+
             url.searchParams.set("full", "1");
+
+        }
+
+        if (fullUsage) {
+
+            url.searchParams.set("full_usage", "1");
+
         }
 
         return url;
     }
-
 
     async function fetchJson(url, signal) {
 
@@ -94,6 +122,18 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         return await response.json();
+    }
+
+    // Auswahlaktionen aktivieren/deaktivieren
+    function setSelectionActionsDisabled(disabled) {
+
+        if (selectButton) {
+            selectButton.disabled = disabled;
+        }
+
+        if (templateButton) {
+            templateButton.disabled = disabled;
+        }
     }
 
 
@@ -120,8 +160,7 @@ document.addEventListener("DOMContentLoaded", function () {
         selectedContainer = null;
         selectedId = null;
 
-        selectButton.disabled = true;
-        templateButton.disabled = true;
+        setSelectionActionsDisabled(true);
 
         results.querySelectorAll("button").forEach(button => {
 
@@ -134,6 +173,10 @@ document.addEventListener("DOMContentLoaded", function () {
             "Wähle einen Container aus der Trefferliste, " +
             "um seine Wertelabel und seine Verwendung anzusehen."
         );
+
+        browser.dispatchEvent(
+            new Event("vallab:selection-change")
+        );
     }
 
 
@@ -141,7 +184,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // 3. Suchergebnisse abrufen
     // ========================================
 
-    async function searchContainers(page = 1) {
+    async function searchContainers(page = 1, preferredId = null) {
 
         clearTimeout(searchTimer);
 
@@ -164,6 +207,24 @@ document.addEventListener("DOMContentLoaded", function () {
         url.searchParams.set("q", query);
         url.searchParams.set("page", page);
 
+        if (lockFilter && lockFilter.value) {
+
+            url.searchParams.set(
+                "locked",
+                lockFilter.value
+            );
+
+        }
+
+        if (usageFilter && usageFilter.value) {
+
+            url.searchParams.set(
+                "usage",
+                usageFilter.value
+            );
+
+        }
+
         searchStatus.textContent = "Container werden gesucht …";
 
         results.replaceChildren();
@@ -182,6 +243,21 @@ document.addEventListener("DOMContentLoaded", function () {
             currentPage = data.page;
 
             renderResults(data);
+
+            // Optional einen bestimmten Container
+            // nach dem Suchvorgang auswählen
+            if (preferredId !== null) {
+
+                const button = results.querySelector(
+                    `[data-container-id="${preferredId}"]`
+                );
+
+                await loadContainer(
+                    preferredId,
+                    button
+                );
+
+            }
 
         } catch (error) {
 
@@ -226,6 +302,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const button = document.createElement("button");
 
             button.type = "button";
+            button.dataset.containerId = container.id;
             button.className =
                 "list-group-item list-group-item-action";
 
@@ -307,8 +384,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
         selectedId = id;
 
-        button.classList.add("active");
-        button.setAttribute("aria-pressed", "true");
+        if (button) {
+
+            button.classList.add("active");
+            button.setAttribute("aria-pressed", "true");
+
+        }
 
         showPlaceholder(
             "Containerinformationen werden geladen …"
@@ -377,8 +458,11 @@ document.addEventListener("DOMContentLoaded", function () {
         setVisible(placeholder, false);
         setVisible(detail, true);
 
-        selectButton.disabled = false;
-        templateButton.disabled = false;
+        setSelectionActionsDisabled(false);
+
+        browser.dispatchEvent(
+            new Event("vallab:selection-change")
+        );
     }
 
 
@@ -441,6 +525,21 @@ document.addEventListener("DOMContentLoaded", function () {
         );
 
         showAllButton.disabled = false;
+
+        if (copyButton) {
+
+            copyButton.disabled =
+                container.values_truncated ||
+                container.values.length === 0;
+
+            if (container.values_truncated) {
+
+                valuesHint.textContent +=
+                    " – Zum Kopieren zunächst alle Werte anzeigen.";
+
+            }
+
+        }
     }
 
 
@@ -460,10 +559,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
             item.className = "border-bottom py-2";
 
-            const name = document.createElement("div");
+            const name = document.createElement(
+                variableUrl ? "a" : "div"
+            );
 
             name.className = "fw-semibold";
             name.textContent = variable.varname;
+
+            if (variableUrl) {
+
+                name.href = variableUrl.replace(
+                    /\/0\/$/,
+                    `/${variable.id}/`
+                );
+                
+                name.classList.add("tone-link");
+
+            }
 
             item.appendChild(name);
 
@@ -503,6 +615,17 @@ document.addEventListener("DOMContentLoaded", function () {
             usageHint,
             container.usage_truncated
         );
+
+        if (showAllUsageButton) {
+
+            setVisible(
+                showAllUsageButton,
+                container.usage_truncated
+            );
+
+            showAllUsageButton.disabled = false;
+
+        }
     }
 
 
@@ -510,37 +633,91 @@ document.addEventListener("DOMContentLoaded", function () {
     // 9. Vollständige Wertelabel abrufen
     // ========================================
 
-    async function loadAllValues(showInPreview = true) {
+    async function loadFullDetail({
+        values = false,
+        usage = false,
+        showInPreview = true
+    } = {}) {
 
         if (!selectedContainer) return null;
 
-        // Sind bereits alle Werte vorhanden,
-        // ist keine weitere Anfrage erforderlich
-        if (!selectedContainer.values_truncated) {
+        // Prüfen, ob überhaupt weitere Daten
+        // geladen werden müssen
+        const needsValues =
+            values && selectedContainer.values_truncated;
+
+        const needsUsage =
+            usage && selectedContainer.usage_truncated;
+
+        if (!needsValues && !needsUsage) {
+
             return selectedContainer;
+
         }
 
         const id = selectedContainer.id;
 
+        // Bereits vollständig geladene Daten
+        // auch bei weiteren Anfragen erhalten
+        const fullValues =
+            values || !selectedContainer.values_truncated;
+
+        const fullUsage =
+            usage || !selectedContainer.usage_truncated;
+
+
         if (detailController) {
+
             detailController.abort();
+
         }
 
         const controller = new AbortController();
 
         detailController = controller;
 
-        showAllButton.disabled = true;
-        selectButton.disabled = true;
-        templateButton.disabled = true;
 
-        valuesHint.textContent =
-            "Vollständige Wertelabel werden geladen …";
+        // Aktionen während des Abrufs deaktivieren
+        showAllButton.disabled = true;
+
+        setSelectionActionsDisabled(true);
+
+        if (showAllUsageButton) {
+
+            showAllUsageButton.disabled = true;
+
+        }
+
+        if (copyButton) {
+
+            copyButton.disabled = true;
+
+        }
+
+
+        if (needsValues) {
+
+            valuesHint.textContent =
+                "Vollständige Wertelabel werden geladen …";
+
+        }
+
+        if (needsUsage) {
+
+            usageHint.textContent =
+                "Vollständige Verwendungsliste wird geladen …";
+
+        }
+
 
         try {
 
             const data = await fetchJson(
-                getDetailUrl(id, true),
+                getDetailUrl(
+                    id,
+                    fullValues,
+                    fullUsage
+                ),
                 controller.signal
             );
 
@@ -549,14 +726,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 selectedId !== id
             ) return null;
 
+
             if (showInPreview) {
 
                 selectedContainer = data;
 
                 renderDetail(data);
+
             }
 
             return data;
+
 
         } catch (error) {
 
@@ -565,13 +745,27 @@ document.addEventListener("DOMContentLoaded", function () {
                 detailController !== controller
             ) return null;
 
-            valuesHint.textContent =
-                "Die vollständigen Wertelabel konnten " +
-                "nicht geladen werden.";
+
+            if (needsValues) {
+
+                valuesHint.textContent =
+                    "Die vollständigen Wertelabel konnten " +
+                    "nicht geladen werden.";
+
+            }
+
+            if (needsUsage) {
+
+                usageHint.textContent =
+                    "Die vollständige Verwendungsliste konnte " +
+                    "nicht geladen werden.";
+
+            }
 
             console.error(error);
 
             return null;
+
 
         } finally {
 
@@ -583,10 +777,39 @@ document.addEventListener("DOMContentLoaded", function () {
             ) {
 
                 showAllButton.disabled = false;
-                selectButton.disabled = false;
-                templateButton.disabled = false;
+
+                setSelectionActionsDisabled(false);
+
+                if (showAllUsageButton) {
+
+                    showAllUsageButton.disabled = false;
+
+                }
+
+                if (copyButton) {
+
+                    copyButton.disabled =
+                        !selectedContainer ||
+                        selectedContainer.values_truncated ||
+                        selectedContainer.values.length === 0;
+
+                }
+
             }
+
         }
+    }
+
+
+    // Schnittstelle für das Auswahlmodal
+    // und den Wertelabel-Nachladebutton beibehalten
+    async function loadAllValues(showInPreview = true) {
+
+        return loadFullDetail({
+            values: true,
+            showInPreview: showInPreview
+        });
+
     }
 
 
@@ -594,34 +817,38 @@ document.addEventListener("DOMContentLoaded", function () {
     // 10. Event-Listener
     // ========================================
 
-    // Modal öffnen
-    modal.addEventListener("shown.bs.modal", function () {
+    // Initialisierung im Modal
+    if (modal) {
 
-        searchInput.value = "";
+        // Modal öffnen
+        modal.addEventListener("shown.bs.modal", function () {
 
-        searchInput.focus();
+            searchInput.value = "";
 
-        searchContainers(1);
+            searchInput.focus();
 
-    });
+            searchContainers(1);
+
+        });
 
 
-    // Modal schließen
-    modal.addEventListener("hide.bs.modal", function () {
+        // Modal schließen
+        modal.addEventListener("hide.bs.modal", function () {
 
-        clearTimeout(searchTimer);
+            clearTimeout(searchTimer);
 
-        if (searchController) {
+            if (searchController) {
 
-            searchController.abort();
-            searchController = null;
+                searchController.abort();
+                searchController = null;
 
-        }
+            }
 
-        resetSelection();
+            resetSelection();
 
-    });
+        });
 
+    }
 
     // Live-Suche mit Debouncing
     searchInput.addEventListener("input", function () {
@@ -677,46 +904,146 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
-    // Bestehenden Container auswählen
-    selectButton.addEventListener("click", function () {
+    // Aktionen im Auswahlmodal
+    if (modal && card && selectButton && templateButton) {
 
-        if (!selectedContainer) return;
+        // Bestehenden Container auswählen
+        selectButton.addEventListener("click", function () {
 
-        card.dispatchEvent(
-            new CustomEvent("vallab:select", {
-                detail: selectedContainer
-            })
+            if (!selectedContainer) return;
+
+            card.dispatchEvent(
+                new CustomEvent("vallab:select", {
+                    detail: selectedContainer
+                })
+            );
+
+            bootstrap.Modal.getInstance(modal).hide();
+
+        });
+
+
+        // Bestehenden Container als Vorlage verwenden
+        templateButton.addEventListener("click", async function () {
+
+            if (!selectedContainer) return;
+
+            const id = selectedContainer.id;
+
+            // Vollständige Wertelabel abrufen,
+            // ohne sie im Suchdialog darstellen zu müssen
+            const container = await loadAllValues(false);
+
+            if (
+                !container ||
+                selectedId !== id ||
+                container.values_truncated
+            ) return;
+
+            card.dispatchEvent(
+                new CustomEvent("vallab:template", {
+                    detail: container
+                })
+            );
+
+            bootstrap.Modal.getInstance(modal).hide();
+
+        });
+
+    }
+
+
+    // Schnittstelle für die eigenständige
+    // Labelcontainerverwaltung
+    if (!modal) {
+
+        browser.vallabBrowser = {
+
+            getSelectedContainer: () => selectedContainer,
+
+            loadAllValues,
+
+            refreshAfterSave: function (container) {
+
+                searchInput.value = container.vallabname;
+
+                // Filter zurücksetzen, damit der gespeicherte
+                // Container nicht ausgefiltert wird
+                if (lockFilter) {
+
+                    lockFilter.value = "";
+
+                }
+
+                if (usageFilter) {
+
+                    usageFilter.value = "";
+
+                }
+
+                return searchContainers(
+                    1,
+                    container.id
+                );
+
+            },
+
+            refreshAfterDelete: function () {
+
+                return searchContainers(currentPage);
+
+            }
+
+        };
+
+
+        searchContainers(1);
+
+    }
+
+    // Filteränderungen
+    if (lockFilter) {
+
+        lockFilter.addEventListener("change", function () {
+
+            searchContainers(1);
+
+        });
+
+    }
+
+    if (usageFilter) {
+
+        usageFilter.addEventListener("change", function () {
+
+            searchContainers(1);
+
+        });
+
+    }
+
+    // Wertelabel in die Zwischenablage kopieren
+    if (copyButton) {
+
+        SLCClipboardTable.bindCopyButton(
+            copyButton,
+            function () {
+
+                if (
+                    !selectedContainer ||
+                    selectedContainer.values_truncated
+                ) return [];
+
+                return selectedContainer.values.map(
+                    entry => [
+                        entry.value,
+                        entry.text
+                    ]
+                );
+
+            }
         );
 
-        bootstrap.Modal.getInstance(modal).hide();
-
-    });
-
-    // Bestehenden Container als Vorlage verwenden
-    templateButton.addEventListener("click", async function () {
-
-        if (!selectedContainer) return;
-
-        const id = selectedContainer.id;
-
-        // Vollständige Wertelabel abrufen,
-        // ohne sie im Suchdialog darstellen zu müssen
-        const container = await loadAllValues(false);
-
-        if (
-            !container ||
-            selectedId !== id ||
-            container.values_truncated
-        ) return;
-
-        card.dispatchEvent(
-            new CustomEvent("vallab:template", {
-                detail: container
-            })
-        );
-
-        bootstrap.Modal.getInstance(modal).hide();
-
-    });
+    }
 
 });

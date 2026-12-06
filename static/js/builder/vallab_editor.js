@@ -20,15 +20,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const selectionValues = get("vallab-selection-values");
     const selectionHint = get("vallab-selection-hint");
 
-
-    // Sichtbare Eingabefelder
-    const nameInput = get("vallab-name-input");
-    const rowsBody = get("vallab-editor-rows");
-    const rowTemplate = get("vallab-row-template");
-    const rowCount = get("vallab-row-count");
-    const copyEditorBtn = get("vallab-copy-editor-btn");
-    const pasteEditorBtn = get("vallab-paste-editor-btn");
-
     // Versteckte Django-Formularfelder
     const actionField = get("id_vallab_action");
     const nameField = get("id_vallab_name");
@@ -36,12 +27,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const sourceIdField = get("id_vallab_source_id");
     const sourceUpdatedAtField = get("id_vallab_source_updated_at");
     const targetIdField = get("id_vallab_target_id");
-
-    // Seitennavigation
-    const pagination = get("vallab-pagination");
-    const pageInfo = get("vallab-page-info");
-    const prevPage = get("vallab-prev-page");
-    const nextPage = get("vallab-next-page");
 
     // Daten des ursprünglichen Containers
     const sourceName = editor.dataset.sourceName;
@@ -52,12 +37,26 @@ document.addEventListener("DOMContentLoaded", function () {
     );
 
     // Aktueller Bearbeitungszustand
-    const PAGE_SIZE = 50;
-
     let mode = "keep";
-    let rows = [];
-    let currentPage = 0;
     let restoreFailed = false;
+
+
+    // Gemeinsame Wertelabel-Eingabekomponente
+    const fields = SLCValLabFields.create({
+
+        onChange: syncFields,
+
+        canPaste: () => (
+
+            !restoreFailed &&
+
+            ["create", "edit", "duplicate"].includes(mode) &&
+
+            !(mode === "edit" && isLocked)
+
+        )
+
+    });
 
 
     // ========================================
@@ -68,11 +67,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
         actionField.value = mode;
 
+
         // Eine Ziel-ID wird ausschließlich bei der
         // Auswahl eines bestehenden Containers benötigt
         if (mode !== "select") {
+
             targetIdField.value = "";
+
         }
+
 
         if (["keep", "unlink", "select"].includes(mode)) {
 
@@ -80,102 +83,21 @@ document.addEventListener("DOMContentLoaded", function () {
             valuesField.value = "";
 
             return;
+
         }
 
-        nameField.value = nameInput.value;
 
-        const values = rows.map((row, index) => {
+        nameField.value = fields.getName();
 
-            const rawValue = row.value.trim();
-            const numericValue = Number(rawValue);
+        valuesField.value = JSON.stringify(
+            fields.getValues()
+        );
 
-            const validInteger =
-                /^[+-]?\d+$/.test(rawValue) &&
-                Number.isSafeInteger(numericValue);
-
-            return {
-                value: validInteger ? numericValue : rawValue,
-                order: index + 1,
-                text: row.text
-            };
-        });
-
-        valuesField.value = JSON.stringify(values);
     }
 
 
     // ========================================
-    // 2. Tabellenzeilen darstellen
-    // ========================================
-
-    function renderRows() {
-
-        rowsBody.replaceChildren();
-
-        const pageCount = Math.max(
-            1,
-            Math.ceil(rows.length / PAGE_SIZE)
-        );
-
-        currentPage = Math.max(
-            0,
-            Math.min(currentPage, pageCount - 1)
-        );
-
-        const start = currentPage * PAGE_SIZE;
-        const end = Math.min(start + PAGE_SIZE, rows.length);
-
-        for (let index = start; index < end; index++) {
-
-            const row = rowTemplate.content
-                .firstElementChild.cloneNode(true);
-
-            const valueInput = row.querySelector(".vallab-value");
-            const textInput = row.querySelector(".vallab-text");
-            const removeButton = row.querySelector(".vallab-remove");
-
-            valueInput.value = rows[index].value;
-            textInput.value = rows[index].text;
-
-            valueInput.addEventListener("input", function () {
-                rows[index].value = this.value;
-                syncFields();
-            });
-
-            textInput.addEventListener("input", function () {
-                rows[index].text = this.value;
-                syncFields();
-            });
-
-            removeButton.addEventListener("click", function () {
-                rows.splice(index, 1);
-                renderRows();
-            });
-
-            rowsBody.appendChild(row);
-        }
-
-        rowCount.textContent = rows.length;
-        copyEditorBtn.disabled = rows.length === 0;
-        pasteEditorBtn.disabled = restoreFailed || (mode === "edit" && isLocked);
-
-        pagination.classList.toggle(
-            "d-none",
-            pageCount <= 1
-        );
-
-        pageInfo.textContent =
-            `${start + 1}–${end} von ${rows.length}`;
-
-        prevPage.disabled = currentPage === 0;
-        nextPage.disabled = currentPage >= pageCount - 1;
-
-        syncFields();
-    }
-
-
-    // ========================================
-    // 3. Editor öffnen
+    // 2. Editor öffnen
     // ========================================
 
     // ggf. Quell-Felder zurücksetzen
@@ -204,7 +126,6 @@ document.addEventListener("DOMContentLoaded", function () {
         restoreFailed = false;
 
         mode = action;
-        currentPage = 0;
         selectionPreview.classList.add("d-none");
 
         editorFields.classList.toggle(
@@ -212,8 +133,8 @@ document.addEventListener("DOMContentLoaded", function () {
             action === "unlink"
         );
 
-        // Bestehende Werte als unabhängige Kopie übernehmen
-        rows = sourceValues.map(row => ({
+        // Ausgangsdaten für den neuen Bearbeitungsentwurf
+        let rows = sourceValues.map(row => ({
             value: String(row.value),
             text: row.text
         }));
@@ -228,7 +149,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 editorInfo.textContent =
                     "Ein neuer Werte-Container wird angelegt.";
 
-                nameInput.value = "";
+                fields.setName("");
                 rows = [];
 
                 // Optional einen bestehenden Container
@@ -243,9 +164,10 @@ document.addEventListener("DOMContentLoaded", function () {
                         ". Der ursprüngliche Container " +
                         "bleibt unverändert.";
 
-                    nameInput.value =
+                    fields.setName(
                         templateContainer.vallabname.slice(0, 249)
-                        + "_kopie";
+                        + "_kopie"
+                    );
 
                     rows = templateContainer.values.map(row => ({
                         value: String(row.value),
@@ -265,7 +187,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     "Änderungen betreffen alle Variablen, " +
                     "die diesen Container verwenden.";
 
-                nameInput.value = sourceName;
+                fields.setName(sourceName);
 
                 break;
 
@@ -280,8 +202,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     ". Der ursprüngliche Container " +
                     "bleibt unverändert.";
 
-                nameInput.value =
-                    sourceName.slice(0, 249) + "_kopie";
+                fields.setName(
+                    sourceName.slice(0, 249) + "_kopie"
+                );
 
                 break;
 
@@ -296,7 +219,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     "Werte-Container wird entfernt. " +
                     "Der Container selbst bleibt erhalten.";
 
-                nameInput.value = "";
+                fields.setName("");
                 rows = [];
 
                 break;
@@ -305,7 +228,7 @@ document.addEventListener("DOMContentLoaded", function () {
         // Bereits eingegebene Formulardaten wiederherstellen
         if (draft !== null && action !== "unlink") {
 
-            nameInput.value = draft.name;
+            fields.setName(draft.name);
             rows = draft.rows;
 
             editorInfo.textContent =
@@ -323,7 +246,7 @@ document.addEventListener("DOMContentLoaded", function () {
         display.classList.add("d-none");
         editor.classList.remove("d-none");
 
-        renderRows();
+        fields.setRows(rows);
     }
 
     // Bestehenden Container zur Zuordnung vormerken
@@ -334,11 +257,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         mode = "select";
-        rows = [];
-        currentPage = 0;
         restoreFailed = false;
 
-        nameInput.value = "";
+        fields.setName("");
+        fields.setRows([], false);
 
         editorTitle.textContent =
             "Containerzuordnung ändern";
@@ -439,31 +361,36 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ========================================
-    // 4. Containerbearbeitung abbrechen
+    // 3. Containerbearbeitung abbrechen
     // ========================================
 
     function closeEditor() {
 
         mode = "keep";
-        rows = [];
-        currentPage = 0;
         restoreFailed = false;
 
-        nameInput.value = "";
-        rowsBody.replaceChildren();
+
+        fields.setName("");
+        fields.setRows([], false);
+
+
         selectionPreview.classList.add("d-none");
         selectionValues.replaceChildren();
+
 
         editor.classList.add("d-none");
         display.classList.remove("d-none");
 
+
         resetSourceFields();
+
         syncFields();
+
     }
 
 
     // ========================================
-    // 5a. Aktionsbuttons aktivieren
+    // 4. Aktionsbuttons aktivieren
     // ========================================
 
     function connectButton(id, action, enabled = true) {
@@ -486,215 +413,11 @@ document.addEventListener("DOMContentLoaded", function () {
     connectButton("vallab-duplicate-btn", "duplicate");
     connectButton("vallab-unlink-btn", "unlink");
 
-
-    
-    // ========================================
-    // 5b. Eingefügte Wertelabel analysieren
-    // ========================================
-
-    function analyzePastedValues(
-        data,
-        pasteMode,
-        columnCount
-    ) {
-
-        const importedRows = [];
-        const warnings = [];
-        const errors = [];
-
-        const seenValues = new Set();
-
-
-        // ====================================
-        // Spalten automatisch zuordnen
-        // ====================================
-
-        let valueIndex = 0;
-        const labelIndex = columnCount - 1;
-
-        if (columnCount === 3) {
-
-            const firstIsNumeric =
-                SLCClipboardTable.isNumericColumn(data, 0);
-
-            const secondIsNumeric =
-                SLCClipboardTable.isNumericColumn(data, 1);
-
-            // Erste Spalte nur dann verwenden,
-            // wenn ausschließlich diese numerisch ist
-            valueIndex =
-                firstIsNumeric && !secondIsNumeric
-                    ? 0
-                    : 1;
-
-        } else if (columnCount === 4) {
-
-            // Bei vollständigen Antwortoptionen
-            // immer die beiden rechten Spalten verwenden
-            valueIndex = 2;
-        }
-
-
-        // ====================================
-        // Werte auf mögliche Probleme prüfen
-        // ====================================
-
-        function checkValue(rawValue, description) {
-
-            const value = rawValue.trim();
-
-            if (
-                !/^[+-]?\d+$/.test(value) ||
-                !Number.isSafeInteger(Number(value))
-            ) {
-
-                warnings.push(
-                    `${description}: ` +
-                    "Der Wert muss eine ganze Zahl sein."
-                );
-
-                return;
-            }
-
-            const numericValue = Number(value);
-
-            if (seenValues.has(numericValue)) {
-
-                warnings.push(
-                    `${description}: ` +
-                    `Der Wert ${numericValue} kommt mehrfach vor.`
-                );
-            }
-
-            seenValues.add(numericValue);
-        }
-
-
-        // Beim Anhängen bestehende Werte berücksichtigen
-        if (pasteMode === "append" && data.length) {
-
-            rows.forEach((row, index) => {
-
-                checkValue(
-                    row.value,
-                    `Bestehender Eintrag ${index + 1}`
-                );
-            });
-        }
-
-
-        // ====================================
-        // Eingefügte Zeilen verarbeiten
-        // ====================================
-
-        data.forEach((entry, index) => {
-
-            let value = entry[valueIndex];
-            let label = entry[labelIndex];
-
-
-            // Einzeilige Eingabefelder berücksichtigen
-            if (/[\r\n\u0000]/.test(value + label)) {
-
-                warnings.push(
-                    `Eintrag ${index + 1}: ` +
-                    "Zeilenumbrüche oder Nullzeichen " +
-                    "werden durch Leerzeichen ersetzt."
-                );
-
-                value = value.replace(/[\r\n\u0000]+/g, " ");
-                label = label.replace(/[\r\n\u0000]+/g, " ");
-            }
-
-
-            // Wert prüfen, aber auch bei Warnungen übernehmen
-            checkValue(
-                value,
-                `Eintrag ${index + 1}`
-            );
-
-
-            importedRows.push([
-                value,
-                label
-            ]);
-        });
-
-
-        return {
-            rows: importedRows,
-            warnings: warnings,
-            errors: errors
-        };
-    }
-
-
     
 
     // ========================================
-    // 6. Weitere Bedienelemente
+    // 5. Weitere Bedienelemente
     // ========================================
-
-
-    // Aktuelle Wertelabel in die Zwischenablage kopieren
-    SLCClipboardTable.bindCopyButton(
-        copyEditorBtn,
-        () => rows.map(row => [
-            row.value,
-            row.text
-        ])
-    );
-
-
-    // Wertelabel aus der Zwischenablage übernehmen
-    SLCClipboardTable.bindPasteModal(
-        get("clipboardPasteModal"),
-        {
-
-            analyze: analyzePastedValues,
-
-            apply: function (data, pasteMode) {
-
-                // Nur bei aktiver Containerbearbeitung übernehmen
-                if (
-                    restoreFailed ||
-                    !["create", "edit", "duplicate"].includes(mode) ||
-                    (mode === "edit" && isLocked)
-                ) {
-
-                    throw new Error(
-                        "Der Container kann nicht bearbeitet werden."
-                    );
-                }
-
-                const newRows = data.map(entry => ({
-
-                    value: entry[0],
-                    text: entry[1]
-
-                }));
-
-                if (pasteMode === "replace") {
-
-                    rows = newRows;
-                    currentPage = 0;
-
-                } else {
-
-                    // Zur Seite des ersten neuen Wertes wechseln
-                    currentPage = Math.floor(
-                        rows.length / PAGE_SIZE
-                    );
-
-                    rows = rows.concat(newRows);
-                }
-
-                renderRows();
-            }
-        }
-    );
-
-
 
 
     get("vallab-cancel-btn").addEventListener(
@@ -702,39 +425,9 @@ document.addEventListener("DOMContentLoaded", function () {
         closeEditor
     );
 
-    nameInput.addEventListener("input", syncFields);
-
-    get("vallab-add-row").addEventListener("click", function () {
-
-        rows.push({
-            value: "",
-            text: ""
-        });
-
-        // Zur neu hinzugefügten Zeile wechseln
-        currentPage = Math.floor(
-            (rows.length - 1) / PAGE_SIZE
-        );
-
-        renderRows();
-
-        rowsBody.lastElementChild
-            ?.querySelector(".vallab-value")
-            ?.focus();
-    });
-
-    prevPage.addEventListener("click", function () {
-        currentPage--;
-        renderRows();
-    });
-
-    nextPage.addEventListener("click", function () {
-        currentPage++;
-        renderRows();
-    });
 
     // ========================================
-    // 7. Formulardaten wiederherstellen
+    // 6. Formulardaten wiederherstellen
     // ========================================
 
     function restoreDraft() {
@@ -827,7 +520,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
     // ========================================
-    // 8. Formular absenden
+    // 7. Formular absenden
     // ========================================
 
     const form = card.closest("form");
@@ -870,7 +563,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // ========================================
-    // 9. Initialisierung
+    // 8. Initialisierung
     // ========================================
 
     restoreDraft();

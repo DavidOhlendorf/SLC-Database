@@ -1,0 +1,362 @@
+<div id="vallab-browser"
+    class="tone-variable"
+    data-search-url="{% url 'variables:vallab_search' %}"
+    data-detail-url="{% url 'variables:vallab_detail' 0 %}"
+    {% if not vallab_picker %}
+       data-variable-url="{% url 'variables:variable_detail' 0 %}"
+    {% endif %}>
+
+    <!-- Suchfeld -->
+    <div class="input-group mb-4">
+
+        <span class="input-group-text">
+        <i class="fa-solid fa-magnifying-glass tone-text"></i>
+        </span>
+
+        <input type="search"
+                class="form-control"
+                id="vallab-search-input"
+                placeholder="Nach Containernamen suchen …"
+                aria-label="Containername suchen"
+                autocomplete="off">
+
+    </div>
+
+    {% if not vallab_picker %}
+
+        <div class="row g-3 mb-4">
+
+            <div class="col-sm-6 col-lg-3">
+
+            <label for="vallab-filter-locked"
+                    class="form-label small text-muted">
+
+                Sperrstatus
+
+            </label>
+
+            <select class="form-select form-select-sm"
+                    id="vallab-filter-locked">
+
+                <option value="">Alle Container</option>
+                <option value="locked">Gesperrt</option>
+                <option value="unlocked">Ungesperrt</option>
+
+            </select>
+
+            </div>
+
+            <div class="col-sm-6 col-lg-3">
+
+            <label for="vallab-filter-usage"
+                    class="form-label small text-muted">
+
+                Verwendung
+
+            </label>
+
+            <select class="form-select form-select-sm"
+                    id="vallab-filter-usage">
+
+                <option value="">Alle Container</option>
+                <option value="used">Verwendet</option>
+                <option value="unused">Nicht verwendet</option>
+
+            </select>
+
+            </div>
+
+        </div>
+
+    {% endif %}
+
+
+    <div class="row g-4">
+
+        <!-- LINKE SPALTE: SUCHERGEBNISSE -->
+        <div class="col-lg-5">
+
+        <h6 class="mb-2">
+            Suchergebnisse
+        </h6>
+
+        <div class="small text-muted mb-2"
+                id="vallab-search-status"
+                role="status">
+
+            Container werden hier angezeigt.
+
+        </div>
+
+        <div class="list-group tone-list-group overflow-auto"
+                id="vallab-search-results"
+                {% if vallab_picker %}
+                    style="max-height: 420px;"
+                {% else %}
+                    style="max-height: 65vh;"
+                {% endif %}>
+
+        </div>
+
+
+        <!-- Seitennavigation -->
+        <div class="d-flex justify-content-between
+                    align-items-center mt-3 d-none"
+                id="vallab-search-pagination">
+
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    id="vallab-search-prev"
+                    aria-label="Vorherige Ergebnisseite"
+                    disabled>
+
+            <i class="fa-solid fa-chevron-left tone-text"></i>
+
+            </button>
+
+            <span class="small text-muted"
+                id="vallab-search-page-info">
+            </span>
+
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    id="vallab-search-next"
+                    aria-label="Nächste Ergebnisseite"
+                    disabled>
+
+            <i class="fa-solid fa-chevron-right tone-text"></i>
+
+            </button>
+
+        </div>
+
+        </div>
+
+
+        <!-- RECHTE SPALTE: DETAILVORSCHAU -->
+        <div class="col-lg-7">
+
+            <h6 class="mb-2">
+                Containerinformationen
+            </h6>
+
+            <div id="vallab-browser-preview">
+
+                <!-- Platzhalter ohne Auswahl -->
+                <div class="border rounded p-4 text-center text-muted"
+                        id="vallab-search-placeholder">
+
+                    <i class="fa-solid fa-tags fa-2x mb-3 tone-text"></i>
+
+                    <p class="small mb-0">
+                    Wähle einen Container aus der Trefferliste,
+                    um seine Wertelabel und seine Verwendung
+                    anzusehen.
+                    </p>
+
+                </div>
+
+
+                <!-- Detailinformationen -->
+                <div class="border rounded p-3 d-none"
+                        id="vallab-search-detail">
+
+                    <!-- Containername und Aktionen -->
+                    <div class="d-flex justify-content-between
+                                align-items-center gap-2 mb-2">
+
+                    <div class="fw-semibold fs-5 text-break"
+                        id="vallab-search-detail-name">
+                    </div>
+
+                    {% if not vallab_picker and perms.accounts.can_edit_slc %}
+
+                        <div class="d-flex align-items-center
+                                    flex-shrink-0 gap-3">
+
+                        <!-- Bearbeiten -->
+                        <button type="button"
+                                class="btn btn-link btn-sm icon-action--tone p-0"
+                                id="vallab-management-edit-btn"
+                                data-bs-toggle="tooltip"
+                                data-bs-title="Container bearbeiten"
+                                aria-label="Container bearbeiten"
+                                disabled>
+
+                            <i class="fa-solid fa-pen"></i>
+
+                        </button>
+
+                        <!-- Duplizieren -->
+                        <button type="button"
+                                class="btn btn-link btn-sm icon-action--tone p-0"
+                                id="vallab-management-duplicate-btn"
+                                data-bs-toggle="tooltip"
+                                data-bs-title="Container duplizieren"
+                                aria-label="Container duplizieren"
+                                disabled>
+
+                            <i class="fa-solid fa-copy"></i>
+
+                        </button>
+
+                        <!-- Löschen -->
+                        <button type="button"
+                                class="btn btn-link btn-sm icon-action--tone p-0"
+                                id="vallab-management-delete-btn"
+                                data-bs-toggle="tooltip"
+                                data-bs-title="Container löschen"
+                                aria-label="Container löschen"
+                                disabled>
+
+                            <i class="fa-solid fa-trash"></i>
+
+                        </button>
+
+                        </div>
+
+                    {% endif %}
+
+                    </div>
+
+                    <!-- Metadaten -->
+                    <div class="small text-muted mb-3"
+                        id="vallab-search-detail-meta">
+                    </div>
+
+                    <!-- Sperrhinweis -->
+                    <div class="alert alert-secondary small py-2 d-none"
+                        id="vallab-search-detail-locked">
+
+                        <i class="fa-solid fa-lock me-1"></i>
+
+                        Dieser Container wird in mindestens einer
+                        abgeschlossenen Befragung verwendet
+                        und kann daher hier nicht bearbeitet oder gelöscht werden. 
+
+
+                    </div>
+
+                    <hr>
+
+                    <!-- Vorschau der Wertelabel -->
+                    <div class="d-flex justify-content-between
+                                align-items-center gap-2 mb-2">
+
+                        <div class="fw-semibold">
+
+                            Wertelabel
+                            (<span id="vallab-search-value-count">0</span>)
+
+                        </div>
+
+                        {% if not vallab_picker %}
+
+                            <button type="button"
+                                    class="btn btn-sm btn-link icon-action--tone px-2"
+                                    id="vallab-search-copy-btn"
+                                    data-clipboard-tooltip
+                                    data-bs-title="Werte kopieren"
+                                    aria-label="Werte kopieren"
+                                    disabled>
+
+                            <i class="fa-solid fa-clipboard"
+                                aria-hidden="true"></i>
+
+                            <span class="visually-hidden"
+                                    data-clipboard-label
+                                    aria-live="polite">Werte kopieren</span>
+
+                            </button>
+
+                        {% endif %}
+
+                    </div>
+
+                    <div class="table-responsive"
+                        {% if vallab_picker %}
+                            style="max-height: 280px; overflow-y: auto;"
+                        {% else %}
+                            style="max-height: 420px; overflow-y: auto;"
+                        {% endif %}>
+
+                        <table class="table table-sm small align-middle mb-0">
+
+                            <thead>
+                            <tr>
+                                <th style="width: 90px;">Wert</th>
+                                <th>Label</th>
+                            </tr>
+                            </thead>
+
+                            <tbody id="vallab-search-values">
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <!-- Hinweis bei gekürzter Vorschau -->
+                    <div class="small text-muted mt-2 d-none"
+                        id="vallab-search-values-hint">
+                    </div>
+
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary
+                                    mt-2 d-none"
+                            id="vallab-search-show-all">
+
+                            Alle Wertelabel anzeigen
+
+                    </button>
+
+                    <hr>
+
+                    <!-- Verwendung -->
+                    <div class="fw-semibold mb-2">
+
+                        Verwendung
+                        (<span id="vallab-search-usage-count">0</span>)
+
+                    </div>
+
+                    <div class="small overflow-auto"
+                        id="vallab-search-used-by"
+                        {% if vallab_picker %}
+                        style="max-height: 180px;"
+                        {% else %}
+                        style="max-height: 300px;"
+                        {% endif %}>
+                    </div>
+
+                    <div class="small text-muted mt-2 d-none"
+                        id="vallab-search-usage-hint">
+                    </div>
+
+                    {% if not vallab_picker %}
+
+                        <button type="button"
+                                class="btn btn-sm btn-outline-secondary mt-2 d-none"
+                                id="vallab-search-show-all-usage">
+
+                            Alle verwendenden Variablen anzeigen
+
+                        </button>
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+            {% if not vallab_picker and perms.accounts.can_edit_slc %}
+
+                {% include "variables/includes/_vallab_management_editor.html" %}
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>

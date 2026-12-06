@@ -39,10 +39,47 @@
               Fragen
             </a>
           </li>
-          <li class="nav-item">
-            <a class="nav-link" href="{% url 'variables:variable_list' %}">
+          <li class="nav-item dropdown">
+
+            <button
+              class="nav-link dropdown-toggle"
+              type="button"
+              id="variablesMenuDropdown"
+              data-bs-toggle="dropdown"
+              aria-expanded="false">
+
               Variablen
-            </a>
+
+            </button>
+
+            <ul
+              class="dropdown-menu"
+              aria-labelledby="variablesMenuDropdown">
+
+              <li>
+                <a
+                  class="dropdown-item {% if request.resolver_match.url_name == 'variable_list' %}active{% endif %}"
+                  href="{% url 'variables:variable_list' %}">
+
+                  <i class="fa-solid fa-list me-2"></i>
+                  Variablenübersicht
+
+                </a>
+              </li>
+
+              <li>
+                <a
+                  class="dropdown-item {% if request.resolver_match.url_name == 'vallab_list' %}active{% endif %}"
+                  href="{% url 'variables:vallab_list' %}">
+
+                  <i class="fa-solid fa-tags me-2"></i>
+                  Labelcontainerübersicht
+
+                </a>
+              </li>
+
+            </ul>
+
           </li>
         </ul>
 

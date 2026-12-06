@@ -1,0 +1,77 @@
+{% extends "main.html" %}
+{% load static %}
+
+
+{% block extra_js %}
+
+  <script src="{% static 'js/ui/tooltips.js' %}"></script>
+  <script src="{% static 'js/builder/clipboard_table.js' %}"></script>
+  <script src="{% static 'js/builder/vallab_search.js' %}"></script>
+
+  {% if perms.accounts.can_edit_slc %}
+
+    <script src="{% static 'js/builder/vallab_fields.js' %}"></script>
+    <script src="{% static 'js/builder/vallab_management.js' %}"></script>
+
+  {% endif %}
+
+{% endblock %}
+
+
+{% block content %}
+
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-start gap-3">
+
+    <div>
+
+      <h1 class="mb-1">Labelcontainer</h1>
+
+      <p class="text-muted mb-4">
+        Übersicht aller Wertelabelcontainer
+      </p>
+
+    </div>
+
+    {% if perms.accounts.can_edit_slc %}
+
+      <button type="button"
+              class="btn btn-tone-solid tone-variable"
+              id="vallab-new-btn">
+
+        <i class="fa-solid fa-plus me-1"></i>
+        Neuer Container
+
+      </button>
+
+    {% endif %}
+
+  </div>
+
+
+  <div id="vallab-management-message"
+       class="alert d-none"
+       role="status">
+  </div>
+
+
+  <div class="card shadow-sm">
+
+    <div class="card-body p-4">
+
+      {% include "variables/includes/_vallab_browser.html" with vallab_picker=False %}
+
+    </div>
+
+  </div>
+
+
+  {% if perms.accounts.can_edit_slc %}
+
+    {% include "components/clipboard_paste_modal.html" with paste_title="Wertelabel einfügen" paste_tone="tone-variable" %}
+
+    {% include "variables/includes/_vallab_delete_modal.html" %}
+
+  {% endif %}
+
+{% endblock %}

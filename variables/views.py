@@ -5,11 +5,12 @@ from django.core.paginator import Paginator
 from django.core.exceptions import ValidationError
 
 from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.http import JsonResponse
+from django.http import JsonResponse, request
 
 from accounts.mixins import EditorRequiredMixin
 
@@ -23,17 +24,22 @@ from waves.models import Wave, WaveQuestion
 from .models import Variable, QuestionVariableWave, ValLab
 from questions.models import Question
 from django.db.models import Prefetch, Q, F, Count, Exists, OuterRef, Func, IntegerField
-from django.db import transaction, IntegrityError
+from django.db import transaction
 
-from .forms import VariableForm
+from .forms import VariableForm, ValLabForm, ValLabDeleteForm
 
 from .versioning import parse_variable_name, variable_family_sort_key, VariableNameSchemaError
 
 from search.services.variables import (
     build_variable_groups,
     search_variables,
-    sort_variable_groups,
+    sort_variable_groups 
 )
+
+from .vallab_service import ValLabError, create_vallab, update_vallab, delete_vallab  
+
+
+
 
 # ---- VIEWS -----------------------------------------
 
@@ -617,11 +623,13 @@ class VariableUpdateView(EditorRequiredMixin, UpdateView):
         selected_id = form.cleaned_data.get("vallab_target_id")
 
         source_id = form.cleaned_data.get("vallab_source_id")
+
         source_updated_at = form.cleaned_data.get(
             "vallab_source_updated_at"
         )
 
         try:
+
             with transaction.atomic():
 
                 # 1. Aktuellen Stand der Variable abrufen
@@ -629,6 +637,7 @@ class VariableUpdateView(EditorRequiredMixin, UpdateView):
                     Variable.objects.select_for_update(),
                     pk=self.object.pk,
                 )
+
 
                 # 2. Sperrstatus der Variable erneut prüfen
                 variable_is_locked = (
@@ -642,85 +651,64 @@ class VariableUpdateView(EditorRequiredMixin, UpdateView):
                 )
 
                 if variable_is_locked:
+
                     form.add_error(
                         "vallab_action",
                         "Diese Variable gehört inzwischen zu "
                         "einer abgeschlossenen Befragung."
                     )
+
                     return self.form_invalid(form)
+
 
                 # 3. Zwischenzeitliche Änderung der
                 #    Containerzuordnung prüfen
                 if action != "keep":
+
                     if source_id != current_variable.vallab_id:
+
                         form.add_error(
                             "vallab_action",
                             "Die Containerzuordnung wurde "
                             "zwischenzeitlich verändert. "
                             "Bitte lade die Seite neu."
                         )
+
                         return self.form_invalid(form)
+
 
                 # Aktuelle Zuordnung zunächst beibehalten
                 target_id = current_variable.vallab_id
+
 
                 # 4. Gewünschte Containeraktion durchführen
 
                 if action in ("create", "duplicate"):
 
-                    container = ValLab(
-                        vallabname=name,
+                    container = create_vallab(
+                        name=name,
                         values=values,
                     )
 
-                    if not self.validate_container(form, container):
-                        return self.form_invalid(form)
-
-                    container.save()
-
                     target_id = container.pk
+
 
                 elif action == "edit":
 
-                    container = ValLab.objects.select_for_update().get(
-                        pk=current_variable.vallab_id
+                    container = update_vallab(
+                        container_id=current_variable.vallab_id,
+                        name=name,
+                        values=values,
+                        expected_updated_at=source_updated_at,
                     )
 
-                    # Sperrstatus des Containers erneut prüfen
-                    if container.is_locked:
-                        form.add_error(
-                            "vallab_action",
-                            "Dieser Werte-Container ist gesperrt "
-                            "und kann nicht verändert werden."
-                        )
-                        return self.form_invalid(form)
-
-                    # Zwischenzeitliche Bearbeitung prüfen
-                    if (
-                        container.updated_at.isoformat()
-                        != source_updated_at
-                    ):
-                        form.add_error(
-                            "vallab_action",
-                            "Dieser Werte-Container wurde "
-                            "zwischenzeitlich verändert. "
-                            "Bitte lade die Seite neu."
-                        )
-                        return self.form_invalid(form)
-
-                    container.vallabname = name
-                    container.values = values
-
-                    if not self.validate_container(form, container):
-                        return self.form_invalid(form)
-
-                    container.save()
-
                     target_id = container.pk
+
 
                 elif action == "unlink":
 
                     target_id = None
+
 
                 elif action == "select":
 
@@ -732,41 +720,30 @@ class VariableUpdateView(EditorRequiredMixin, UpdateView):
                     )
 
                     if container is None:
+
                         form.add_error(
                             "vallab_target_id",
                             "Der ausgewählte Werte-Container "
                             "existiert nicht mehr."
                         )
+
                         return self.form_invalid(form)
 
                     target_id = container.pk
+
 
                 # 5. Container zuordnen und Variable speichern
                 form.instance.vallab_id = target_id
 
                 response = super().form_valid(form)
 
-        except IntegrityError:
 
-            # Namenskonflikt durch parallele Speicherung
-            if action in ("create", "duplicate", "edit"):
+        except ValLabError as exc:
 
-                conflicts = ValLab.objects.filter(
-                    vallabname=name
-                )
+            self.add_container_errors(form, exc)
 
-                if action == "edit":
-                    conflicts = conflicts.exclude(pk=source_id)
+            return self.form_invalid(form)
 
-                if conflicts.exists():
-                    form.add_error(
-                        "vallab_name",
-                        "Dieser Containername ist bereits vergeben."
-                    )
-                    return self.form_invalid(form)
-
-            # Andere Datenbankfehler nicht verschleiern
-            raise
 
         messages.success(
             self.request,
@@ -775,42 +752,33 @@ class VariableUpdateView(EditorRequiredMixin, UpdateView):
 
         return response
 
+
     @staticmethod
-    def validate_container(form, container):
+    def add_container_errors(form, exc):
         """
-        Führt die vollständige Modellvalidierung durch
-        und überträgt Fehler in das Variablenformular.
+        Überträgt Fehler der gemeinsamen Containerlogik
+        in die entsprechenden Felder des Variablenformulars.
         """
-        try:
-            container.full_clean()
 
-        except ValidationError as exc:
+        field_mapping = {
+            "vallabname": "vallab_name",
+            "values": "vallab_values",
+            "__all__": "vallab_action",
+        }
 
-            field_mapping = {
-                "vallabname": "vallab_name",
-                "values": "vallab_values",
-            }
+        for field, errors in exc.error_dict.items():
 
-            for field, errors in exc.error_dict.items():
+            form_field = field_mapping.get(
+                field,
+                "vallab_action"
+            )
 
-                form_field = field_mapping.get(
-                    field,
-                    "vallab_action"
+            for error in errors:
+
+                form.add_error(
+                    form_field,
+                    error
                 )
-
-                for error in errors:
-
-                    if field == "vallabname" and error.code == "unique":
-                        form.add_error(
-                            form_field,
-                            "Dieser Containername ist bereits vergeben."
-                        )
-                    else:
-                        form.add_error(form_field, error)
-
-            return False
-
-        return True
     
 
     def get_success_url(self):
@@ -1038,15 +1006,33 @@ class VariableQuickCreateForQuestionView(EditorRequiredMixin, View):
             "redirect_url": redirect_url,
         })
 
+
+# ---- LABELCONTAINERÜBERSICHT ------------------------
+
+
+class ValLabListView(LoginRequiredMixin, View):
+
+    def get(self, request, *args, **kwargs):
+
+        return render(
+            request,
+            "variables/vallab_list.html",
+        )
+
+
+
+
 # AJAX-Endpoint für die Suche nach Wertelabelcontainern
 @method_decorator(require_GET, name="dispatch")
-class ValLabSearchView(EditorRequiredMixin, View):
+class ValLabSearchView(LoginRequiredMixin, View):
 
     results_per_page = 20
 
     def get(self, request, *args, **kwargs):
 
         q = (request.GET.get("q") or "").strip()
+        lock_filter = request.GET.get("locked", "")
+        usage_filter = request.GET.get("usage", "")
 
         # Container, die in abgeschlossenen
         # Befragungen verwendet werden
@@ -1088,6 +1074,22 @@ class ValLabSearchView(EditorRequiredMixin, View):
             .order_by("vallabname", "id")
         )
 
+        # Filter nach Sperrstatus
+        if lock_filter == "locked":
+            containers = containers.filter(locked=True)
+
+        elif lock_filter == "unlocked":
+            containers = containers.filter(locked=False)
+
+
+        # Filter nach Verwendung
+        if usage_filter == "used":
+            containers = containers.filter(usage_count__gt=0)
+
+        elif usage_filter == "unused":
+            containers = containers.filter(usage_count=0)
+
+
         paginator = Paginator(
             containers,
             self.results_per_page,
@@ -1110,7 +1112,7 @@ class ValLabSearchView(EditorRequiredMixin, View):
 # AJAX-Endpoint für die Detailinformationen
 # eines Wertelabelcontainers
 @method_decorator(require_GET, name="dispatch")
-class ValLabDetailView(EditorRequiredMixin, View):
+class ValLabDetailView(LoginRequiredMixin, View):
 
     value_preview_limit = 20
     variable_preview_limit = 20
@@ -1143,12 +1145,24 @@ class ValLabDetailView(EditorRequiredMixin, View):
                 :self.value_preview_limit
             ]
 
-        used_by = list(
-            usage_queryset
-            .values("id", "varname", "varlab")[
+        # Vollständige Verwendungsliste nur bei
+        # expliziter Anforderung zurückgeben
+        full_usage = (
+            request.GET.get("full_usage") == "1"
+        )
+
+        used_by_queryset = usage_queryset.values(
+            "id",
+            "varname",
+            "varlab",
+        )
+
+        if not full_usage:
+            used_by_queryset = used_by_queryset[
                 :self.variable_preview_limit
             ]
-        )
+
+        used_by = list(used_by_queryset)
 
         return JsonResponse({
             "id": container.pk,
@@ -1167,4 +1181,133 @@ class ValLabDetailView(EditorRequiredMixin, View):
             "usage_truncated": (
                 len(used_by) < usage_count
             ),
+        })
+
+
+
+# AJAX-Endpoint zum eigenständigen Erstellen
+# und Bearbeiten von Wertelabelcontainern
+@method_decorator(require_POST, name="dispatch")
+class ValLabSaveView(EditorRequiredMixin, View):
+
+    def post(self, request, pk=None, *args, **kwargs):
+
+        form = ValLabForm(request.POST)
+
+        if not form.is_valid():
+
+            return JsonResponse({
+                "ok": False,
+                "errors": {
+                    field: list(errors)
+                    for field, errors in form.errors.items()
+                },
+            }, status=400)
+
+
+        name = form.cleaned_data["vallabname"]
+        values = form.cleaned_data["values"]
+
+        expected_updated_at = form.cleaned_data.get(
+            "updated_at"
+        )
+
+
+        # Bei einer Bearbeitung muss der ursprüngliche
+        # Bearbeitungsstand bekannt sein
+        if pk is not None and not expected_updated_at:
+
+            return JsonResponse({
+                "ok": False,
+                "errors": {
+                    "updated_at": [
+                        "Der ursprüngliche Bearbeitungsstand "
+                        "fehlt. Bitte lade den Container erneut."
+                    ],
+                },
+            }, status=400)
+
+
+        try:
+
+            # Neuen Container erstellen
+            if pk is None:
+
+                container = create_vallab(
+                    name=name,
+                    values=values,
+                )
+
+
+            # Bestehenden Container bearbeiten
+            else:
+
+                container = update_vallab(
+                    container_id=pk,
+                    name=name,
+                    values=values,
+                    expected_updated_at=expected_updated_at,
+                )
+
+
+        except ValLabError as exc:
+
+            return JsonResponse({
+                "ok": False,
+                "errors": exc.message_dict,
+            }, status=400)
+
+
+        return JsonResponse({
+            "ok": True,
+            "id": container.pk,
+            "vallabname": container.vallabname,
+            "updated_at": container.updated_at.isoformat(),
+            "message": "Werte-Container gespeichert.",
+        }, status=201 if pk is None else 200)
+
+
+# AJAX-Endpoint zum Löschen eines Wertelabelcontainers
+@method_decorator(require_POST, name="dispatch")
+class ValLabDeleteView(EditorRequiredMixin, View):
+
+    def post(self, request, pk, *args, **kwargs):
+
+        form = ValLabDeleteForm(request.POST)
+
+        if not form.is_valid():
+
+            return JsonResponse({
+                "ok": False,
+                "errors": {
+                    field: list(errors)
+                    for field, errors in form.errors.items()
+                },
+            }, status=400)
+
+
+        try:
+
+            delete_vallab(
+                container_id=pk,
+                expected_updated_at=(
+                    form.cleaned_data["updated_at"]
+                ),
+                expected_usage_count=(
+                    form.cleaned_data["usage_count"]
+                ),
+            )
+
+
+        except ValLabError as exc:
+
+            return JsonResponse({
+                "ok": False,
+                "errors": exc.message_dict,
+            }, status=400)
+
+
+        return JsonResponse({
+            "ok": True,
+            "message": "Werte-Container gelöscht.",
         })
