@@ -132,6 +132,7 @@
               <div id="col-in"
                 class="accordion-collapse collapse {% if form.instruction.errors %}show{% endif %}">
                 <div class="accordion-body">
+                  {% include "components/pv_format_toolbar.html" with target_id="id_instruction" help_text="Text markieren und eine Formatierung auswählen oder die Sonderzeichen direkt eingeben." %}
                   {{ form.instruction }}
                 </div>
               </div>
