@@ -437,9 +437,26 @@ document.addEventListener("DOMContentLoaded", function () {
         // Auswahl eines bestehenden Containers wiederherstellen
         if (action === "select") {
 
-            const container = JSON.parse(
-                get("vallab-target-preview").textContent
-            );
+            let container = null;
+
+            try {
+
+                const source = get("vallab-target-preview");
+
+                if (source) {
+
+                    container = JSON.parse(source.textContent);
+
+                }
+
+            } catch (error) {
+
+                console.error(
+                    "Containerauswahl konnte nicht wiederhergestellt werden:",
+                    error
+                );
+
+            }
 
             openSelection(container, true);
 

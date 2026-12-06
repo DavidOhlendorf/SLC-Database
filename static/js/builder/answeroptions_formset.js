@@ -435,9 +435,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const rows = getAnswerOptionData();
 
-            return SLCClipboardTable.omitEmptyColumns(
-                rows,
-                [1, 2]
+            return SLCClipboardTable.compactAnswerOptions(
+                rows
             );
         }
     );

@@ -52,19 +52,42 @@ def validate_vallab_values(value):
                 f"{', '.join(sorted(missing))}."
             )
 
-        if not isinstance(item["value"], int):
+        # Ganzzahlen prüfen (keine booleschen Werte)
+        if type(item["value"]) is not int:
             raise ValidationError(
-                f"Eintrag {i}: 'value' muss Integer sein."
+                f"Eintrag {i}: Der Wert muss eine ganze Zahl sein."
             )
 
-        if not isinstance(item["order"], int):
+        if type(item["order"]) is not int:
             raise ValidationError(
-                f"Eintrag {i}: 'order' muss Integer sein."
+                f"Eintrag {i}: Die Reihenfolge muss eine ganze Zahl sein."
             )
 
+        # Sicheren Ganzzahlbereich von JavaScript berücksichtigen
+        max_safe_integer = 2**53 - 1
+
+        if abs(item["value"]) > max_safe_integer:
+            raise ValidationError(
+                f"Eintrag {i}: Der Wert liegt außerhalb "
+                "des zulässigen Ganzzahlbereichs."
+            )
+
+        if abs(item["order"]) > max_safe_integer:
+            raise ValidationError(
+                f"Eintrag {i}: Die Reihenfolge liegt außerhalb "
+                "des zulässigen Ganzzahlbereichs."
+            )
+
+        # Labeltext prüfen
         if not isinstance(item["text"], str):
             raise ValidationError(
-                f"Eintrag {i}: 'text' muss String sein."
+                f"Eintrag {i}: Das Label muss eine Zeichenkette sein."
+            )
+
+        if "\x00" in item["text"]:
+            raise ValidationError(
+                f"Eintrag {i}: Das Label enthält "
+                "ein unzulässiges Nullzeichen."
             )
 
         orders.append(item["order"])

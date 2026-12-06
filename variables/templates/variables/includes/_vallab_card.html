@@ -305,8 +305,10 @@
         {{ vallab.values_sorted|json_script:"vallab-source-values" }}
     {% else %}
         {{ vallab_preview|json_script:"vallab-source-values" }}
-        {{ vallab_target_preview|json_script:"vallab-target-preview" }}
     {% endif %}
+
+    <!-- Vorgemerkte Containerzuordnung -->
+    {{ vallab_target_preview|json_script:"vallab-target-preview" }}
 
   </div>
 

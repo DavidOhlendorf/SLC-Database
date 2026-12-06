@@ -1,7 +1,5 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from import_export.admin import ImportExportModelAdmin
-from .resources import ValLabResource, VariableResource
 
 from django.db.models import Prefetch
 from .models import ValLab, Variable, QuestionVariableWave
@@ -14,8 +12,7 @@ class QuestionVariableWaveInline(admin.TabularInline):
     fields = ("question", "wave")
 
 @admin.register(Variable)
-class VariableAdmin(ImportExportModelAdmin):
-    resource_class = VariableResource
+class VariableAdmin(admin.ModelAdmin):
 
     list_display = (
         "varname",
@@ -74,9 +71,7 @@ class VariableAdmin(ImportExportModelAdmin):
 
 
 @admin.register(ValLab)
-class ValLabAdmin(ImportExportModelAdmin, admin.ModelAdmin):
-
-    resource_class = ValLabResource
+class ValLabAdmin(admin.ModelAdmin):
 
     list_display = ("vallabname", "legacy_id", "values_count", "updated_at")
     search_fields = ("vallabname", "legacy_id")

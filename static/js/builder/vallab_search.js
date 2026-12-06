@@ -636,7 +636,8 @@ document.addEventListener("DOMContentLoaded", function () {
     async function loadFullDetail({
         values = false,
         usage = false,
-        showInPreview = true
+        showInPreview = true,
+        forceRefresh = false
     } = {}) {
 
         if (!selectedContainer) return null;
@@ -649,7 +650,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const needsUsage =
             usage && selectedContainer.usage_truncated;
 
-        if (!needsValues && !needsUsage) {
+        if (!forceRefresh && !needsValues && !needsUsage) {
 
             return selectedContainer;
 
@@ -803,11 +804,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Schnittstelle für das Auswahlmodal
     // und den Wertelabel-Nachladebutton beibehalten
-    async function loadAllValues(showInPreview = true) {
+    async function loadAllValues(
+        showInPreview = true,
+        forceRefresh = false
+    ) {
 
         return loadFullDetail({
             values: true,
-            showInPreview: showInPreview
+            showInPreview: showInPreview,
+            forceRefresh: forceRefresh
         });
 
     }
@@ -903,6 +908,19 @@ document.addEventListener("DOMContentLoaded", function () {
         loadAllValues(true);
 
     });
+
+    // Vollständige Verwendungsliste nachladen
+    if (showAllUsageButton) {
+
+        showAllUsageButton.addEventListener("click", function () {
+
+            loadFullDetail({
+                usage: true
+            });
+
+        });
+
+    }
 
     // Aktionen im Auswahlmodal
     if (modal && card && selectButton && templateButton) {

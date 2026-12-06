@@ -250,6 +250,15 @@ window.SLCClipboardTable = (() => {
                     columns.map(column => row[column])
                 );
 
+                // Spezielle Spaltenbehandlung für Antwortoptionen
+                if (button.hasAttribute(
+                    "data-clipboard-answer-options"
+                )) {
+
+                    return compactAnswerOptions(rows);
+
+                }
+
                 const optionalColumns = (
                     button.dataset.clipboardOptionalColumns || ""
                 ).split(",");
@@ -510,6 +519,91 @@ window.SLCClipboardTable = (() => {
         );
     }
 
+    // ========================================
+    // Spaltenstruktur von Antwortoptionen
+    // nur bei eindeutiger Zuordnung reduzieren
+    // ========================================
+
+    function compactAnswerOptions(rows) {
+
+        if (!rows.length) return [];
+
+        // Einheitliche String-Darstellung
+        const normalized = rows.map(row =>
+            row.map(cell => String(cell ?? ""))
+        );
+
+        const hasVariable = normalized.some(
+            row => row[1].trim() !== ""
+        );
+
+        const hasValue = normalized.some(
+            row => row[2].trim() !== ""
+        );
+
+
+        // Beide optionalen Spalten enthalten Informationen
+        if (hasVariable && hasValue) {
+
+            return normalized;
+
+        }
+
+
+        // Vollständig leere optionale Spalten entfernen
+        const compact = omitEmptyColumns(
+            normalized,
+            [1, 2]
+        );
+
+
+        // Zweispaltige Tabelle: UID und Label
+        if (!hasVariable && !hasValue) {
+
+            // Numerische UIDs würden beim Einfügen
+            // fälschlicherweise als Werte interpretiert
+            if (isNumericColumn(compact, 0)) {
+
+                return normalized;
+
+            }
+
+            return compact;
+        }
+
+
+        // Dreispaltige Tabelle:
+        // UID, Variable/Wert, Label
+        const middleIsNumeric = isNumericColumn(
+            compact,
+            1
+        );
+
+
+        // Numerische mittlere Spalten werden beim
+        // Einfügen als Werte interpretiert
+        if (hasValue && middleIsNumeric) {
+
+            return compact;
+
+        }
+
+
+        // Nichtnumerische mittlere Spalten werden
+        // als Variablennamen interpretiert
+        if (hasVariable && !middleIsNumeric) {
+
+            return compact;
+
+        }
+
+
+        // Mehrdeutige Spaltenstruktur:
+        // alle vier Spalten beibehalten
+        return normalized;
+
+    }
+
 
 
     // ========================================
@@ -594,8 +688,10 @@ window.SLCClipboardTable = (() => {
         bindCopyButton,
         bindPasteModal,
         omitEmptyColumns,
+        compactAnswerOptions,
         isNumericColumn,
         preparePasteTable
+
     };
 
 })();

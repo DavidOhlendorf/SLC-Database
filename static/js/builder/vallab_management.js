@@ -311,9 +311,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
         try {
 
-            // Vollständige Wertelabel sicherstellen
+            // Aktuellen und vollständigen Containerstand abrufen
             const container =
-                await browserAPI.loadAllValues();
+                await browserAPI.loadAllValues(true, true);
 
 
             if (
