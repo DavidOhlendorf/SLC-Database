@@ -19,7 +19,7 @@
       <div class="d-flex align-items-start justify-content-between gap-3">
         <div class="flex-grow-1 min-w-0">
           <h1 class="h4 mb-0 text-break">
-            {{ question.questiontext|pv_plain|truncatechars:450}}
+            {{ question.questiontext|pv_plain|truncatechars:250}}
             {% if perms.accounts.can_edit_slc and question.is_incomplete %}
               <span>
                 <i class="fa-solid fa-circle-exclamation text-danger"
@@ -269,7 +269,7 @@
 
             {% if question.instruction %}
               <p class="mb-1 mt-4"><strong>Instruktion:</strong></p>
-              <div class="fst-italic">{{ question.instruction|linebreaks }}</div>
+              <div class="pv-richtext fst-italic">{{ question.instruction|pv_format|linebreaks }}</div>
             {% endif %}
           </div>
         </div>
@@ -350,14 +350,26 @@
             </button>
           </h2>
           <div id="collapseAO-{{ question.id }}"
-              class="accordion-collapse collapse show"
-              aria-labelledby="headingAO-{{ question.id }}"
-              data-bs-parent="#AOAccordion-{{ question.id }}">
+            class="accordion-collapse collapse show"
+            aria-labelledby="headingAO-{{ question.id }}"
+            data-bs-parent="#AOAccordion-{{ question.id }}">
+
             <div class="accordion-body tone-border-start tone-question">
+
+              {% if question.top_categories %}
+                <div class="mb-3">
+                  <strong>Überkategorien:</strong>
+                  <div class="mt-1">
+                    {{ question.top_categories|linebreaksbr }}
+                  </div>
+                </div>
+              {% endif %}
 
               {% if question.answer_options %}
 
-                <div class="d-flex justify-content-end mb-2">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+
+                  <strong>Antwortoptionen:</strong>
 
                   <button type="button"
                           class="btn btn-sm btn-link icon-action--tone tone-question text-secondary px-2"
@@ -421,10 +433,6 @@
                       </tbody>
                   </table>
                 </div>
-              {% endif %}
-
-              {% if question.top_categories %}
-                <p class="mb-2"> Überkategorien: {{ question.top_categories }}</p>
               {% endif %}
 
               {% if question.missing_values %}
