@@ -3,14 +3,14 @@ from collections import defaultdict
 from django.conf import settings
 from django.core.paginator import Paginator
 from django.db.models import F
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET
 
 from pages.models import WavePage
 from questions.formatting import strip_pv_formatting
-from questions.models import Question
-from variables.models import Variable
+from questions.models import Keyword, Question
+from variables.models import QuestionVariableWave, Variable
 from waves.models import Wave
 
 
@@ -23,8 +23,10 @@ from .services.questions import (
     build_question_groups,
     search_questions,
     sort_question_groups,
+    questions_matching_keywords,
 )
 from .services.variables import (
+    attach_variable_keywords,
     build_variable_groups,
     search_variables,
     sort_variable_groups,
@@ -61,7 +63,35 @@ def paginate_list(items, request, per_page=RESULTS_PER_PAGE):
 
 def search(request):
     q = (request.GET.get("q") or "").strip()
-    if not q:
+
+    # Schlagwortfilter aus den GET-Parametern
+    try:
+        keyword_ids = list(dict.fromkeys(
+            int(value)
+            for value in request.GET.getlist("keywords")
+        ))
+    except ValueError:
+        return HttpResponseBadRequest("Ungültige Schlagwort-ID.")
+
+    if any(
+        keyword_id <= 0 or keyword_id > 2**63 - 1
+        for keyword_id in keyword_ids
+    ):
+        return HttpResponseBadRequest("Ungültige Schlagwort-ID.")
+
+    # Existierende Schlagwörter ermitteln
+    selected_keywords = list(
+        Keyword.objects
+        .filter(id__in=keyword_ids)
+        .order_by("name")
+    )
+
+    if len(selected_keywords) != len(keyword_ids):
+        return HttpResponseBadRequest(
+            "Mindestens ein Schlagwort existiert nicht."
+        )
+
+    if not q and not keyword_ids:
         return redirect("search:search_landing")
 
     search_type = (request.GET.get("type") or "all").lower()
@@ -104,6 +134,8 @@ def search(request):
         "all_waves": all_waves,
         "selected_waves": selected_waves,
         "selected_wave_ids": [w.id for w in selected_waves],
+        "selected_keywords": selected_keywords,
+        "selected_keyword_ids": keyword_ids,
         "show_relevance": settings.DEBUG, # Debug: show Relevance-Scores
     }
 
@@ -125,6 +157,7 @@ def search(request):
             q=q,
             wave_ids=wave_ids,
             include_keywords=True,
+            keyword_ids=keyword_ids,
         )
 
         question_search_result = (
@@ -185,6 +218,7 @@ def search(request):
             q=q,
             wave_ids=wave_ids,
             question_search_result=question_search_result,
+            keyword_ids=keyword_ids,
         )
 
         pages_sorted = sort_pages(
@@ -222,6 +256,7 @@ def search(request):
         variables_found, final_var_score_map = search_variables(
             q=q,
             wave_ids=wave_ids,
+            keyword_ids=keyword_ids,
         )
 
         variable_groups = build_variable_groups(
@@ -242,6 +277,27 @@ def search(request):
             for variable in variables_found
         }
 
+    # Bei Schlagwortsuche nur Wellen mit einer
+        # tatsächlich passenden Schlagwortzuordnung zählen.
+        variable_keyword_wave_ids = defaultdict(set)
+
+        if keyword_ids:
+            keyword_links = (
+                QuestionVariableWave.objects
+                .filter(
+                    variable_id__in=matched_variable_ids,
+                    question_id__in=(
+                        questions_matching_keywords(keyword_ids)
+                        .values("id")
+                    ),
+                )
+                .values_list("variable_id", "wave_id")
+                .distinct()
+            )
+
+            for variable_id, wave_id in keyword_links:
+                variable_keyword_wave_ids[variable_id].add(wave_id)
+
         # Eine Variablenfamilie zählt pro Welle höchstens einmal.
         for group in variable_groups:
             group_waves = {}
@@ -251,6 +307,11 @@ def search(request):
                     continue
 
                 for wave in variable.search_all_waves:
+                    if keyword_ids and wave.id not in (
+                        variable_keyword_wave_ids[variable.id]
+                    ):
+                        continue
+
                     group_waves[wave.id] = wave
 
             for wave in group_waves.values():
@@ -263,6 +324,12 @@ def search(request):
             page_obj = paginate_list(variables_sorted, request)
             ctx["variables_page"] = page_obj
             ctx["variables"] = page_obj.object_list
+
+        # Schlagwörter nur für angezeigte Variablen laden
+        attach_variable_keywords(
+            variable_groups=ctx["variables"],
+            wave_ids=wave_ids,
+        )
 
         # Anzahl der Ergebniskarten, nicht Anzahl einzelner Varianten.
         ctx["variables_count"] = len(variables_sorted)

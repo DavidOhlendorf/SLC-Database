@@ -41,6 +41,15 @@
   </p>
 {% endif %}
 
+{# Schlagwörter der zugeordneten Fragen #}
+
+{% if variable.search_keywords %}
+  <div class="keyword-list mb-2">
+    {% for keyword in variable.search_keywords %}
+      {% include "search/_keyword_link.html" with keyword=keyword selected_keyword_ids=selected_keyword_ids request=request only %}
+    {% endfor %}
+  </div>
+{% endif %}
 
 {# Relevanz nur im Debug-Modus #}
 

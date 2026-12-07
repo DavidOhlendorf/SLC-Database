@@ -116,6 +116,15 @@
 
     </div>
 
+    <!-- Schlagwörter der zugeordneten Fragen -->
+    {% if page_keywords %}
+      <div class="keyword-list mb-3">
+        {% for keyword in page_keywords %}
+          {% include "search/_keyword_link.html" with keyword=keyword only %}
+        {% endfor %}
+      </div>
+    {% endif %}
+
     <!-- Seitenkopf Accordion -->
     {% if has_page_header %} 
       <div class="accordion tone-accordion tone-accordion--solid tone-survey mb-3" id="pageHeadAccordion-{{ page.id }}">

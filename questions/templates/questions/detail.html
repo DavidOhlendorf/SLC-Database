@@ -151,6 +151,16 @@
 
     </div>
 
+    <!-- Schlagwörter -->
+    {% with keywords=question.keywords.all %}
+      {% if keywords %}
+        <div class="keyword-list mt-2">
+          {% for keyword in keywords %}
+            {% include "search/_keyword_link.html" with keyword=keyword only %}
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
 
     <hr class="my-2 mb-4">
 

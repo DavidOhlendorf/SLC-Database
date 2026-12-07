@@ -145,6 +145,17 @@ select.qc-passive:focus {
   white-space: nowrap;
 }
 
+a.keyword-tag {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a.keyword-tag:hover,
+a.keyword-tag:focus-visible {
+  color: var(--color-neutral-700);
+  text-decoration: underline;
+}
+
 
 /* ==========================================
    Variable Input Group

@@ -1,0 +1,9 @@
+{% load querystring %}
+
+{% if keyword.id and keyword.name %}
+  <a class="keyword-tag"
+     href="{% keyword_search_url keyword.id %}"
+     title="{% if selected_keyword_ids %}Schlagwort zur Suche hinzufügen{% else %}Alle Einträge zu {{ keyword.name }} anzeigen{% endif %}">
+    #{{ keyword.name }}
+  </a>
+{% endif %}

@@ -10,19 +10,25 @@ from pages.models import (
 )
 from questions.models import Keyword
 
-from .questions import search_questions
+from .questions import search_questions, questions_matching_keywords
 
 
 # Suche nach Seiten basierend auf Seitennamen und zugeordneten Fragen einschließlich deren Schlagwörtern.
-def search_pages(q: str, wave_ids=None, question_search_result=None,):
+def search_pages(
+    q: str,
+    wave_ids=None,
+    question_search_result=None,
+    keyword_ids=None,
+):
 
     q = (q or "").strip()
+    wave_ids = list(wave_ids or [])
+    keyword_ids = list(keyword_ids or [])
 
-    if not q:
+    if not q and not keyword_ids:
         return [], {}
 
     q_lower = q.lower()
-    wave_ids = list(wave_ids or [])
 
     base_queryset = WavePage.objects.all()
 
@@ -31,16 +37,52 @@ def search_pages(q: str, wave_ids=None, question_search_result=None,):
             waves__id__in=wave_ids
         )
 
-    # Direkte Treffer im Seitennamen haben die höchste Priorität.
-    pagename_rows = (
-        base_queryset
-        .annotate(pagename_lower=Lower("pagename"))
-        .filter(
-            Q(pagename_lower__startswith=q_lower)
-            | Q(pagename_lower__contains=q_lower)
+    # Bei kombiniertem Schlagwort- und Freitextfilter
+    # dürfen nur Seiten mit passenden Schlagwörtern
+    # als direkte Seitennamen-Treffer erscheinen.
+    keyword_page_wave_ids = defaultdict(set)
+    pagename_queryset = base_queryset
+
+    if q and keyword_ids:
+        keyword_links = WavePageQuestion.objects.filter(
+            wave_page__in=base_queryset,
+            question_id__in=(
+                questions_matching_keywords(keyword_ids)
+                .values("id")
+            ),
         )
-        .values_list("id", "pagename_lower")
-    )
+
+        if wave_ids:
+            keyword_links = keyword_links.filter(
+                waves__id__in=wave_ids
+            )
+
+        for page_id, wave_id in keyword_links.values_list(
+            "wave_page_id",
+            "waves__id",
+        ).distinct():
+            matching_waves = keyword_page_wave_ids[page_id]
+
+            if wave_id is not None:
+                matching_waves.add(wave_id)
+
+        pagename_queryset = pagename_queryset.filter(
+            id__in=keyword_page_wave_ids.keys()
+        )
+
+    # Direkte Seitennamen-Treffer nur bei Freitextsuche
+    pagename_rows = []
+
+    if q:
+        pagename_rows = (
+            pagename_queryset
+            .annotate(pagename_lower=Lower("pagename"))
+            .filter(
+                Q(pagename_lower__startswith=q_lower)
+                | Q(pagename_lower__contains=q_lower)
+            )
+            .values_list("id", "pagename_lower")
+        )
 
     pagename_scores = {}
 
@@ -67,6 +109,7 @@ def search_pages(q: str, wave_ids=None, question_search_result=None,):
             q=q,
             wave_ids=wave_ids,
             include_keywords=True,
+            keyword_ids=keyword_ids,
         )
     else:
         matched_questions, question_score_map = question_search_result
@@ -159,9 +202,23 @@ def search_pages(q: str, wave_ids=None, question_search_result=None,):
 
     # Passende Fragen vorbereiten, damit später auf der Seitenkarte
     # nachvollziehbar ist, warum die Seite gefunden wurde.
+    matching_question_filter = Q(
+        question_id__in=matched_question_ids
+    )
+
+    if keyword_ids and pagename_scores:
+        matching_question_filter |= Q(
+            wave_page_id__in=pagename_scores.keys(),
+            question_id__in=(
+                questions_matching_keywords(keyword_ids)
+                .values("id")
+            ),
+        )
+        
     matching_question_links = (
         WavePageQuestion.objects
-        .filter(question_id__in=matched_question_ids)
+        .filter(matching_question_filter)
+        .distinct()
         .select_related("question")
         .prefetch_related(
             Prefetch(
@@ -213,10 +270,15 @@ def search_pages(q: str, wave_ids=None, question_search_result=None,):
         page.relevance = relevance_scores.get(page.id, 0.0)
 
         if page.id in pagename_scores:
-            page.search_match_wave_ids = {
-                link.wave_id
-                for link in page.search_all_wave_links
-            }
+            if keyword_ids:
+                page.search_match_wave_ids = set(
+                    keyword_page_wave_ids.get(page.id, set())
+                )
+            else:
+                page.search_match_wave_ids = {
+                    link.wave_id
+                    for link in page.search_all_wave_links
+                }
         else:
             page.search_match_wave_ids = set(
                 page_question_wave_ids.get(page.id, set())

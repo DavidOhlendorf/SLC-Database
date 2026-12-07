@@ -23,6 +23,9 @@
     {% for id in selected_wave_ids %}
       <input type="hidden" name="waves" value="{{ id }}">
     {% endfor %}
+    {% for id in selected_keyword_ids %}
+      <input type="hidden" name="keywords" value="{{ id }}">
+    {% endfor %}
   </form>
 
   <ul class="nav nav-tabs my-3" role="tablist">
@@ -46,10 +49,13 @@
     <input type="hidden" name="q" value="{{ q }}">
     <input type="hidden" name="type" value="{{ type }}">
     <input type="hidden" name="sort" value="{{ sort }}">
+    {% for id in selected_keyword_ids %}
+      <input type="hidden" name="keywords" value="{{ id }}">
+    {% endfor %}
 
     <div class="d-flex align-items-center gap-2 mb-2">
       <div class="dropdown">
-        <button class="btn btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
           Sortierung: {% if sort == "alpha" %}Alphabetisch{% else %}Relevanz{% endif %}
         </button>
         <ul class="dropdown-menu dropdown-menu-end">
@@ -68,13 +74,24 @@
         </ul>
       </div>
 
-      <button type="button" id="btn-open-wave-panel" class="btn btn-outline-secondary">
+      <button type="button" id="btn-open-wave-panel" class="btn btn-sm btn-outline-secondary">
         Filter
       </button>
     </div>
 
 
     <div class="d-flex flex-wrap gap-2">
+
+      {% for keyword in selected_keywords %}
+        <span class="context-pill context-pill--solid tone-neutral filter-chip">
+          #{{ keyword.name }}
+          <button type="button"
+                  class="filter-chip__remove remove-keyword-chip"
+                  data-keyword-id="{{ keyword.id }}"
+                  aria-label="Schlagwort {{ keyword.name }} entfernen">×</button>
+        </span>
+      {% endfor %}
+
       {% if selected_waves %}
         {% for w in selected_waves %}
           <span class="context-pill context-pill--solid tone-survey filter-chip">
@@ -86,6 +103,7 @@
           </span>
         {% endfor %}
       {% endif %}
+
     </div>
 
     {# versteckte Checkboxen tragen die waves[]= IDs #}

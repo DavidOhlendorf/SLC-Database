@@ -83,14 +83,16 @@
     {% endif %}
 
 
-    {# Anzeige der keywords #}
-    {% if question.keywords.all %}
-        <div class="keyword-list mb-2">
-            {% for keyword in question.keywords.all %}
-            <span class="keyword-tag">#{{ keyword.name }}</span>
-            {% endfor %}
-        </div>
-    {% endif %}
+    {# Anzeige der Schlagwörter #}
+    {% with keywords=question.keywords.all %}
+        {% if keywords %}
+            <div class="keyword-list mb-2">
+                {% for keyword in keywords %}
+                    {% include "search/_keyword_link.html" with keyword=keyword selected_keyword_ids=selected_keyword_ids request=request only %}
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
 
 
     {# Anzeige der Relevanz #}
