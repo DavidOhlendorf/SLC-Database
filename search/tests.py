@@ -133,3 +133,183 @@ class KeywordNavigationTests(TestCase):
     def setUp(self):
         self.client.force_login(self.user)
         self.search_url = reverse("search:search")
+
+
+    def test_exact_keyword_search(self):
+        for service, expected in (
+            (search_questions, self.question_a),
+            (search_pages, self.page),
+            (search_variables, self.variable),
+        ):
+            with self.subTest(service=service.__name__):
+                found, _ = service(
+                    q="",
+                    keyword_ids=[self.keyword.id],
+                )
+
+                self.assertEqual(
+                    {obj.id for obj in found},
+                    {expected.id},
+                )
+
+
+    def test_keyword_wave_filter(self):
+        for service, expected in (
+            (search_questions, self.question_a),
+            (search_pages, self.page),
+            (search_variables, self.variable),
+        ):
+            with self.subTest(service=service.__name__):
+                found, _ = service(
+                    q="",
+                    keyword_ids=[self.keyword.id],
+                    wave_ids=[self.wave_a.id],
+                )
+
+                self.assertEqual(
+                    {obj.id for obj in found},
+                    {expected.id},
+                )
+
+                found, _ = service(
+                    q="",
+                    keyword_ids=[self.keyword.id],
+                    wave_ids=[self.wave_b.id],
+                )
+
+                self.assertEqual(found, [])
+
+
+    def test_multiple_keywords(self):
+        keyword_ids = [
+            self.keyword.id,
+            self.other_keyword.id,
+        ]
+
+        # Schlagwörter sind unterschiedlichen Fragen zugeordnet.
+        for service in (
+            search_questions,
+            search_pages,
+            search_variables,
+        ):
+            with self.subTest(service=service.__name__):
+                found, _ = service(
+                    q="",
+                    keyword_ids=keyword_ids,
+                )
+                self.assertEqual(found, [])
+
+        # Beide Schlagwörter sind derselben Frage zugeordnet.
+        self.question_a.keywords.add(self.other_keyword)
+
+        for service, expected in (
+            (search_questions, self.question_a),
+            (search_pages, self.page),
+            (search_variables, self.variable),
+        ):
+            with self.subTest(service=service.__name__):
+                found, _ = service(
+                    q="",
+                    keyword_ids=keyword_ids,
+                )
+
+                self.assertEqual(
+                    {obj.id for obj in found},
+                    {expected.id},
+                )
+
+
+    def test_keyword_with_free_text(self):
+        found, _ = search_questions(
+            q="Berufswahl",
+            keyword_ids=[self.keyword.id],
+        )
+
+        self.assertEqual(
+            {obj.id for obj in found},
+            {self.question_a.id},
+        )
+
+        found, _ = search_questions(
+            q="Studium",
+            keyword_ids=[self.keyword.id],
+        )
+
+        self.assertEqual(found, [])
+
+
+    def test_global_keyword_search(self):
+        response = self.client.get(
+            self.search_url,
+            {"keywords": self.keyword.id},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["questions_count"], 1)
+        self.assertEqual(response.context["pages_count"], 1)
+        self.assertEqual(response.context["variables_count"], 1)
+
+
+    def test_variable_keyword_facets(self):
+        response = self.client.get(
+            self.search_url,
+            {
+                "keywords": self.keyword.id,
+                "type": "variables",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["variables_count"], 1)
+
+        self.assertEqual(
+            response.context["facet_counts"],
+            {self.wave_a.id: 1},
+        )
+
+
+    def test_invalid_keyword_ids(self):
+        for invalid_id in ("invalid", -1, 999999):
+            with self.subTest(keyword_id=invalid_id):
+                response = self.client.get(
+                    self.search_url,
+                    {"keywords": invalid_id},
+                )
+
+                self.assertEqual(response.status_code, 400)
+
+
+    def test_variable_keyword_display(self):
+        groups = build_variable_groups(
+            matched_variables=[self.variable],
+            score_map={self.variable.id: 1.0},
+        )
+
+        with self.assertNumQueries(1):
+            attach_variable_keywords(groups)
+
+        variable = groups[0]["primary_variable"]
+
+        self.assertEqual(
+            {
+                keyword["id"]
+                for keyword in variable.search_keywords
+            },
+            {
+                self.keyword.id,
+                self.other_keyword.id,
+            },
+        )
+
+        attach_variable_keywords(
+            groups,
+            wave_ids=[self.wave_a.id],
+        )
+
+        self.assertEqual(
+            {
+                keyword["id"]
+                for keyword in variable.search_keywords
+            },
+            {self.keyword.id},
+        )

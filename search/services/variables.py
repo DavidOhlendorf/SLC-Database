@@ -458,8 +458,7 @@ def sort_variable_groups(variable_groups, sort):
         ),
     )
 
-# Ergänzt die Schlagwörter der angezeigten Variablen
-# über die zugehörigen Frage-Variable-Welle-Verknüpfungen.
+# Lädt die Schlagwörter der angezeigten Variablen.
 def attach_variable_keywords(variable_groups, wave_ids=None):
 
     wave_ids = list(wave_ids or [])
