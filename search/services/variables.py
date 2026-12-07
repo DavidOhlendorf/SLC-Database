@@ -1,5 +1,7 @@
 import re
 
+from collections import defaultdict
+
 from django.contrib.postgres.search import (
     SearchQuery,
     SearchRank,
@@ -10,6 +12,7 @@ from django.contrib.postgres.search import (
 from django.db.models import F, Prefetch, Q
 from django.db.models.functions import Lower
 
+from .questions import questions_matching_keywords
 from questions.models import Keyword
 from variables.models import QuestionVariableWave, Variable
 from variables.versioning import (
@@ -24,20 +27,63 @@ from waves.models import Wave
 # Rückgabe:
 #     matched_variables: konkrete Variablentreffer
 #     score_map: Relevanzwert je Variablen-ID
-def search_variables(q: str, wave_ids=None):
+def search_variables(
+    q: str,
+    wave_ids=None,
+    keyword_ids=None,
+):
 
     q = (q or "").strip()
-    if not q:
+    wave_ids = list(wave_ids or [])
+    keyword_ids = list(keyword_ids or [])
+
+    if not q and not keyword_ids:
         return [], {}
 
     q_lower = q.lower()
-    wave_ids = list(wave_ids or [])
 
     # Basis-QuerySet mit optionalem Wellenfilter
     base_qs_v = Variable.objects.all()
 
     if wave_ids:
-        base_qs_v = base_qs_v.filter(waves__id__in=wave_ids)
+        base_qs_v = base_qs_v.filter(
+            waves__id__in=wave_ids
+        )
+
+    # Exakter Schlagwortfilter über die
+    # Frage-Variable-Welle-Verknüpfungen
+    if keyword_ids:
+        keyword_links = QuestionVariableWave.objects.filter(
+            question_id__in=(
+                questions_matching_keywords(keyword_ids)
+                .values("id")
+            )
+        )
+
+        if wave_ids:
+            keyword_links = keyword_links.filter(
+                wave_id__in=wave_ids
+            )
+
+        base_qs_v = base_qs_v.filter(
+            id__in=keyword_links.values("variable_id")
+        )
+
+    # Reine Schlagwortsuche ohne Freitext
+    if not q:
+        final_var_score_map = {
+            variable_id: 1.0
+            for variable_id in base_qs_v
+            .values_list("id", flat=True)
+            .distinct()
+        }
+
+        matched_variables = materialize_variable_matches(
+            base_qs_v,
+            final_var_score_map,
+        )
+
+        return matched_variables, final_var_score_map
 
     # 1. Volltextsuche im Variablenlabel
     ts_query_v = SearchQuery(
@@ -215,14 +261,21 @@ def search_variables(q: str, wave_ids=None):
 
         final_var_score_map[variable_id] = relevance
 
-    matched_variables = list(
-        base_qs_v
-        .filter(id__in=final_var_score_map.keys())
-        .only("id", "varname", "varlab")
-        .distinct()
+    matched_variables = materialize_variable_matches(
+        base_qs_v,
+        final_var_score_map,
     )
 
     return matched_variables, final_var_score_map
+
+
+def materialize_variable_matches(base_queryset, score_map):
+    return list(
+        base_queryset
+        .filter(id__in=score_map.keys())
+        .only("id", "varname", "varlab")
+        .distinct()
+    )
 
 
 
@@ -404,3 +457,58 @@ def sort_variable_groups(variable_groups, sort):
             group["key"],
         ),
     )
+
+# Ergänzt die Schlagwörter der angezeigten Variablen
+# über die zugehörigen Frage-Variable-Welle-Verknüpfungen.
+def attach_variable_keywords(variable_groups, wave_ids=None):
+
+    wave_ids = list(wave_ids or [])
+
+    variables = [
+        variable
+        for group in variable_groups
+        for variable in group["variables"]
+    ]
+
+    if not variables:
+        return
+
+    variable_ids = {
+        variable.id
+        for variable in variables
+    }
+
+    keyword_links = QuestionVariableWave.objects.filter(
+        variable_id__in=variable_ids,
+        question__keywords__isnull=False,
+    )
+
+    if wave_ids:
+        keyword_links = keyword_links.filter(
+            wave_id__in=wave_ids
+        )
+
+    keyword_rows = (
+        keyword_links
+        .values_list(
+            "variable_id",
+            "question__keywords__id",
+            "question__keywords__name",
+        )
+        .order_by(
+            "question__keywords__name",
+            "question__keywords__id",
+        )
+        .distinct()
+    )
+
+    keywords_by_variable = defaultdict(list)
+
+    for variable_id, keyword_id, keyword_name in keyword_rows:
+        keywords_by_variable[variable_id].append({
+            "id": keyword_id,
+            "name": keyword_name,
+        })
+
+    for variable in variables:
+        variable.search_keywords = keywords_by_variable[variable.id]

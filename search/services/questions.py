@@ -15,6 +15,18 @@ from questions.models import Keyword, Question
 from waves.models import Wave
 
 
+# Hilfsfunktion: Ermittelt Fragen, denen sämtliche ausgewählten
+# Schlagwörter zugeordnet sind (UND-Verknüpfung).
+def questions_matching_keywords(keyword_ids):
+
+    queryset = Question.objects.all()
+
+    for keyword_id in keyword_ids:
+        queryset = queryset.filter(
+            keywords__id=keyword_id
+        )
+
+    return queryset.distinct()
 
 
 
@@ -25,18 +37,57 @@ from waves.models import Wave
 # - Keyword-Score
 # Liefert eine Liste von Fragen und eine Mapping von Frage-ID zu finalem Score.
 
-def search_questions(q: str, wave_ids=None, include_keywords=True):
+def search_questions(
+    q: str,
+    wave_ids=None,
+    include_keywords=True,
+    keyword_ids=None,
+):
     q = (q or "").strip()
-    if len(q) < 2:
+    wave_ids = list(wave_ids or [])
+    keyword_ids = list(keyword_ids or [])
+
+    if not q and not keyword_ids:
+        return [], {}
+
+    if q and len(q) < 2:
         return [], {}
 
     q_lower = q.lower()
-    wave_ids = wave_ids or []
 
-    # Basis-QuerySet nur mit Wellen-Filter
+    # Basis-QuerySet mit optionalen Wellen- und Schlagwortfiltern
     base_qs_q = Question.objects.all()
+
     if wave_ids:
-        base_qs_q = base_qs_q.filter(waves__id__in=wave_ids)
+        base_qs_q = base_qs_q.filter(
+            waves__id__in=wave_ids
+        )
+
+    if keyword_ids:
+        keyword_question_ids = (
+            questions_matching_keywords(keyword_ids)
+            .values("id")
+        )
+
+        base_qs_q = base_qs_q.filter(
+            id__in=keyword_question_ids
+        )
+
+    # Reine Schlagwortsuche ohne Freitext
+    if not q:
+        final_score_map = {
+            question_id: 1.0
+            for question_id in base_qs_q
+            .values_list("id", flat=True)
+            .distinct()
+        }
+
+        found = materialize_question_matches(
+            base_qs_q,
+            final_score_map,
+        )
+
+        return found, final_score_map
 
     # ---- 1) Volltextsuche (tsvector) mit deutschem Analyzer
     ts_query = SearchQuery(q, config="german", search_type="websearch")
@@ -131,11 +182,25 @@ def search_questions(q: str, wave_ids=None, include_keywords=True):
 
         final_score_map[qid] = relevance
 
-     # ---- 6) Materialisieren, Facetten zählen, sortieren, paginieren
-    found = list(
-        base_qs_q
-        .filter(id__in=final_score_map.keys())
-        .only("id", "questiontext", "version_group_id", "version_number")
+    # ---- 6) Materialisieren
+    found = materialize_question_matches(
+        base_qs_q,
+        final_score_map,
+    )
+
+    return found, final_score_map
+
+
+def materialize_question_matches(base_queryset, score_map):
+    return list(
+        base_queryset
+        .filter(id__in=score_map.keys())
+        .only(
+            "id",
+            "questiontext",
+            "version_group_id",
+            "version_number",
+        )
         .prefetch_related(
             Prefetch(
                 "waves",
@@ -150,9 +215,6 @@ def search_questions(q: str, wave_ids=None, include_keywords=True):
         )
         .distinct()
     )
-
-    return found, final_score_map
-
 
 
 

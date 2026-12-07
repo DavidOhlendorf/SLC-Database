@@ -419,6 +419,15 @@ class WavePageDetailView(DetailView):
             page_questions_qs.values_list("question_id", flat=True).distinct()
         )
 
+        # Schlagwörter der Fragen auf dieser Seite
+        # in der aktuell ausgewählten Befragungswelle
+        ctx["page_keywords"] = (
+            Keyword.objects
+            .filter(questions__id__in=question_ids)
+            .distinct()
+            .order_by("name")
+        )
+
         # locked-Flag setzen
         locked_question_ids = set()
         if question_ids:

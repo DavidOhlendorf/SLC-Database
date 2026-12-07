@@ -76,6 +76,15 @@
       Variablen-ID: {{ variable.id }}
     </div>
 
+    <!-- Schlagwörter der zugeordneten Fragen -->
+    {% if variable_keywords %}
+      <div class="keyword-list mt-2">
+        {% for keyword in variable_keywords %}
+          {% include "search/_keyword_link.html" with keyword=keyword only %}
+        {% endfor %}
+      </div>
+    {% endif %}
+
     <hr class="my-2 mb-4">
 
 

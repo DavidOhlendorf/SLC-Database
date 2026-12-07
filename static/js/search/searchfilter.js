@@ -36,13 +36,28 @@
       form.submit();
     });
 
-    // Chips (×) entfernen
+    // Wellen-Chips (×) entfernen
     document.querySelectorAll('.remove-chip').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.waveId;
         const hidden = document.getElementById('wave-' + id);
         if (hidden) hidden.checked = false;
         document.querySelectorAll('#wave-list .wave-check[value="' + id + '"]').forEach(c => c.checked = false);
+        form.submit();
+      });
+    });
+
+    // Schlagwort-Chips (×) entfernen
+    document.querySelectorAll('.remove-keyword-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.keywordId;
+
+        form.querySelectorAll('input[name="keywords"]').forEach(input => {
+          if (input.value === id) {
+            input.remove();
+          }
+        });
+
         form.submit();
       });
     });

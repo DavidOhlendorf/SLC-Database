@@ -22,7 +22,7 @@ from django.views.decorators.http import require_GET, require_POST
 from waves.models import Wave, WaveQuestion
 
 from .models import Variable, QuestionVariableWave, ValLab
-from questions.models import Question
+from questions.models import Question, Keyword
 from django.db.models import Prefetch, Q, F, Count, Exists, OuterRef, Func, IntegerField
 from django.db import transaction
 
@@ -31,6 +31,7 @@ from .forms import VariableForm, ValLabForm, ValLabDeleteForm
 from .versioning import parse_variable_name, variable_family_sort_key, VariableNameSchemaError
 
 from search.services.variables import (
+    attach_variable_keywords,
     build_variable_groups,
     search_variables,
     sort_variable_groups 
@@ -138,6 +139,12 @@ class VariableListView(View):
         )
         page_obj = paginator.get_page(
             request.GET.get("page")
+        )
+
+        # Schlagwörter der aktuellen Ergebnisseite laden
+        attach_variable_keywords(
+            variable_groups=page_obj.object_list,
+            wave_ids=wave_ids,
         )
 
         context = {
@@ -286,6 +293,15 @@ class VariableDetail(DetailView):
             link.question_id
             for link in links
         }
+
+        # Schlagwörter der mit dieser Variable
+        # verknüpften Fragen
+        ctx["variable_keywords"] = (
+            Keyword.objects
+            .filter(questions__id__in=question_ids)
+            .distinct()
+            .order_by("name")
+        )
 
         questions_qs = (
             Question.objects
