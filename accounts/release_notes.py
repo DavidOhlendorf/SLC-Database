@@ -3,41 +3,59 @@ Konfiguration der aktuellen Release-Ankündigung.
 """
 
 CURRENT_RELEASE = {
-    "version": "v1.2.0",
+    "version": "v1.4.0",
     "title": "Neue Version der SLC-Datenbank",
-    "date": "Oktober 2026",
+    "date": "Dezember 2026",
 
     "release_url": (
-        "https://github.com/DavidOhlendorf/SLC-Database/releases/tag/v1.2.0"
+        "https://github.com/DavidOhlendorf/SLC-Database/releases/tag/v1.4.0"
     ),
 
     "highlights": [
         {
-            "title": "Fragen und Variablen versionieren",
+            "title": "Wertelabel bearbeiten",
             "description": (
-                "Fragen können jetzt direkt in der Web-App versioniert werden. "
-                "Dabei lassen sich bei Bedarf auch neue Versionen der zugehörigen Variablen erstellen. "
+                "Wertelabel können jetzt direkt in der Web-App erstellt "
+                "und bearbeitet werden. Bestehende Wertelabelcontainer "
+                "lassen sich durchsuchen, wiederverwenden, duplizieren "
+                "und verwalten. Eine eigene Übersicht ist über den "
+                "Menüpunkt „Variablen“ erreichbar."
             ),
         },
         {
-            "title": "Fragen übernehmen",
+            "title": "Antwortoptionen und Wertelabel kopieren",
             "description": (
-                "Bestehende Fragen können nun unmittelbar in andere Befragungen oder auf andere Fragebogenseiten übernommen werden. "
+                "Antwortoptionen und Wertelabel können jetzt "
+                "über die Zwischenablage kopiert und bei der Bearbeitung "
+                "eingefügt werden. Auch die Übernahme aus tabellarischen "
+                "Daten, beispielsweise aus Excel, ist möglich."
             ),
         },
         {
-            "title": "Neue Suche und Kataloge",
+            "title": "Navigation über Schlagworte",
             "description": (
-                "Die Suche und die Darstellung der Suchergebnisse wurden stark verbessert. "
-                "Neben den Befragungen verfügen jetzt auch Seiten, Fragen und Variablen über eigene Katalogansichten. "
-                "Alle vier Bereiche sind direkt über die Hauptnavigation erreichbar. Die neuen Übersichten bieten eigene Such-, Filter- und Sortiermöglichkeiten."
+                "Schlagworte sind jetzt in den Suchergebnissen und auf "
+                "den Detailseiten anklickbar. Die Suche kann nach "
+                "mehreren Schlagworten gleichzeitig gefiltert und "
+                "mit einer Freitextsuche kombiniert werden."
             ),
         },
         {
-            "title": "Überarbeitete Benutzeroberfläche",
+            "title": "Core und Episodes",
             "description": (
-                "Verbesserte Darstellung, individuelle "
-                "Farbschemata und persönliche Kontoeinstellungen."
+                "Die Fragebogenteile Core und Episodes werden nun "
+                "eigenständig in der Datenbank abgebildet. "
+                "Die Befragungsansichten und der Fragebogeneditor "
+                "wurden entsprechend angepasst."
+            ),
+        },
+        {
+            "title": "Abgleich mit Stata-Datensätzen",
+            "description": (
+                "Für Administrator*innen steht eine neue Routine zur "
+                "Verfügung, mit der sich Variablennamen, Variablenlabels "
+                "und Wertelabel zwischen der SLC-Datenbank und "
+                "Stata-Datensätzen automatisiert abgleichen lassen."
             ),
         },
     ],
