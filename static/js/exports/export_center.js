@@ -4,9 +4,32 @@ document.addEventListener("DOMContentLoaded", function () {
     const waveSelect = document.getElementById("id_wave");
     const exportTypeSelect = document.getElementById("id_export_type");
     const exportButton = document.getElementById("exportButton");
+    const bookmarkSelect = document.getElementById("id_bookmark");
 
-    // Bei Merklisten ist diese Logik nicht erforderlich.
-    if (!surveySelect || !waveSelect || !exportTypeSelect) {
+    // Export persönlicher Merklisten
+    if (bookmarkSelect && exportTypeSelect && exportButton) {
+
+        function updateBookmarkExport() {
+            exportButton.disabled = !bookmarkSelect.value;
+        }
+
+        bookmarkSelect.addEventListener(
+            "change",
+            updateBookmarkExport
+        );
+
+        updateBookmarkExport();
+
+        return;
+    }
+
+    // Export von Befragungen
+    if (
+        !surveySelect ||
+        !waveSelect ||
+        !exportTypeSelect ||
+        !exportButton
+    ) {
         return;
     }
 

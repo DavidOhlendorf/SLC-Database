@@ -14,6 +14,7 @@ from .question_exports import (
 )
 
 from .variable_exports import export_variables
+from .bookmark_exports import export_bookmark
 
 
 class ExportCenterView(EditorRequiredMixin, TemplateView):
@@ -106,7 +107,13 @@ class ExportCenterView(EditorRequiredMixin, TemplateView):
                         survey=form.cleaned_data["survey"],
                         wave=form.cleaned_data["wave"],
                     )
-                
+
+                if source == "bookmark":
+                    return export_bookmark(
+                        bookmark=form.cleaned_data["bookmark"],
+                        export_type=export_type,
+                    )
+                                
                 form.add_error(
                     None,
                     "Dieser Exporttyp steht noch nicht zur Verfügung.",
