@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     'questions.apps.QuestionsConfig',
     'pages.apps.PagesConfig',
     'bookmarks.apps.BookmarksConfig',
+    'exports.apps.ExportsConfig',
     
     ]
 
