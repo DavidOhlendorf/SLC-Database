@@ -11,7 +11,7 @@ from bookmarks.models import BookmarkList
 from pages.models import WavePage, WavePageWave, WavePageQuestion
 from questions.models import Question
 from variables.models import Variable, ValLab, QuestionVariableWave
-from waves.models import Survey, Wave, WaveQuestion, WaveModule
+from waves.models import Survey, Wave, WaveModule
 from waves.choices import QuestionnairePart
 
 from .variable_exports import format_value_labels

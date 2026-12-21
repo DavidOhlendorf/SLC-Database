@@ -176,7 +176,7 @@ BOOKMARK_SHEETS = {
             "Variablenname",
             "Variablenlabel",
             "Wertelabelcontainer",
-            "Wertelabels",
+            "Wertelabel",
             "Verwendung",
         ],
         "widths": [25, 55, 30, 55, 60],

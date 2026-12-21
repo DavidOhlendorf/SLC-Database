@@ -1,4 +1,3 @@
-from django.template import context
 from django.views.generic import TemplateView
 from django.http import HttpResponseBadRequest
 
