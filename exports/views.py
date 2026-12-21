@@ -13,6 +13,8 @@ from .question_exports import (
     export_questions_detail,
 )
 
+from .variable_exports import export_variables
+
 
 class ExportCenterView(EditorRequiredMixin, TemplateView):
 
@@ -92,6 +94,15 @@ class ExportCenterView(EditorRequiredMixin, TemplateView):
                     and export_type == "questions_detail"
                 ):
                     return export_questions_detail(
+                        survey=form.cleaned_data["survey"],
+                        wave=form.cleaned_data["wave"],
+                    )
+
+                if (
+                    source == "survey"
+                    and export_type == "variables"
+                ):
+                    return export_variables(
                         survey=form.cleaned_data["survey"],
                         wave=form.cleaned_data["wave"],
                     )

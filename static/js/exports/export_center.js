@@ -30,6 +30,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const availableExportTypes = [
             "questions_compact",
             "questions_detail",
+            "variables"
         ];
 
         exportButton.disabled = !surveySelect.value ||
