@@ -25,6 +25,7 @@ urlpatterns = [
     path('', include('search.urls')),
     path("login/", loginpage, name="login"),
     path('accounts/', include('accounts.urls')),
+    path('accounts/bookmarks/', include('bookmarks.urls')),
     path('questions/', include('questions.urls')),
     path('variables/', include('variables.urls')),
     path('pages/', include('pages.urls')),

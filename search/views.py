@@ -32,6 +32,8 @@ from .services.variables import (
     sort_variable_groups,
 )
 
+from bookmarks.services import attach_bookmark_flags
+
 ALLOWED_TYPES = {"all", "pages", "questions", "variables",}
 ALLOWED_SORTS = {"relevance", "alpha"}
 RESULTS_PER_PAGE = 20
@@ -372,6 +374,12 @@ def search(request):
 
     ctx["facet_counts"] = {w.id: int(facet_counter.get(w.id, 0)) for w in facet_waves_set}
 
+    attach_bookmark_flags(
+        request.user,
+        pages=ctx.get("pages", []),
+        question_groups=ctx.get("questions", []),
+        variable_groups=ctx.get("variables", []),
+    )
 
     # Rendern
     return render(request, "search/search.html", ctx)

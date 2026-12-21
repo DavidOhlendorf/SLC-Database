@@ -90,31 +90,40 @@
       </a>
     </div>
 
-    <!-- Merklisten: späteres Feature -->
+    <!-- Merklisten -->
     <div class="col">
-      <div class="card h-100 bg-body-tertiary border-secondary-subtle">
-        <div class="card-body p-4 d-flex flex-column">
 
-          <div class="mb-3">
-            <i class="fa-regular fa-bookmark fs-3 text-secondary"></i>
+      <a href="{% url 'bookmarks:overview' %}"
+        class="text-decoration-none text-reset d-block h-100">
+
+        <div class="card h-100 shadow-sm clickable-card">
+          <div class="card-body p-4 d-flex flex-column">
+
+            <div class="mb-3">
+              <i class="fa-regular fa-bookmark
+                        fs-3 text-secondary"></i>
+            </div>
+
+            <h2 class="h5 card-title">Merklisten</h2>
+
+            <p class="card-text text-muted">
+              Speichere Seiten, Fragen und Variablen
+              in persönlichen Listen, um später schnell
+              darauf zugreifen zu können.
+            </p>
+
+            <div class="mt-auto pt-3">
+              <span class="text-primary fw-semibold">
+                Merklisten öffnen
+                <i class="fa-solid fa-arrow-right ms-1"></i>
+              </span>
+            </div>
+
           </div>
-
-          <h2 class="h5 card-title">Merklisten</h2>
-
-          <p class="card-text text-muted">
-            Speichere Fragen und Variablen in persönlichen
-            Listen, um später schnell darauf zugreifen
-            zu können.
-          </p>
-
-          <div class="mt-auto pt-3">
-            <span class="badge rounded-pill text-bg-secondary">
-              Demnächst verfügbar
-            </span>
-          </div>
-
         </div>
-      </div>
+
+      </a>
+
     </div>
 
   </div>

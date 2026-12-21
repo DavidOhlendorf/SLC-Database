@@ -1,0 +1,122 @@
+
+{% extends "main.html" %}
+
+{% block content %}
+
+  <!-- Navigation -->
+  <div class="mb-3">
+
+    {% if bookmark_list %}
+      <a href="{% url 'bookmarks:detail' bookmark_list.pk %}"
+         class="text-decoration-none text-secondary">
+    {% else %}
+      <a href="{% url 'bookmarks:overview' %}"
+         class="text-decoration-none text-secondary">
+    {% endif %}
+
+      <i class="fa-solid fa-arrow-left me-1"></i>
+      Merklisten
+
+    </a>
+
+  </div>
+
+  <!-- Überschrift -->
+  <div class="mb-4">
+
+    <h1 class="mb-1">
+
+      {% if bookmark_list %}
+        Merkliste bearbeiten
+      {% else %}
+        Neue Merkliste
+      {% endif %}
+
+    </h1>
+
+    <p class="text-muted mb-0">
+      Vergib einen Namen und optional eine Beschreibung.
+    </p>
+
+  </div>
+
+  <div class="row">
+
+    <div class="col-12 col-lg-8 col-xl-6">
+
+      <div class="card shadow-sm">
+        <div class="card-body p-4">
+
+          <form method="post">
+
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+              </div>
+            {% endif %}
+
+            {% for field in form %}
+
+              <div class="mb-3">
+
+                <label for="{{ field.id_for_label }}"
+                       class="form-label fw-semibold">
+                  {{ field.label }}
+                </label>
+
+                {{ field }}
+
+                {% for error in field.errors %}
+                  <div class="text-danger small mt-1">
+                    {{ error }}
+                  </div>
+                {% endfor %}
+
+              </div>
+
+            {% endfor %}
+
+            <div class="d-flex gap-2 mt-4">
+
+              <button type="submit"
+                      class="btn btn-outline-secondary">
+                <i class="fa-solid fa-check me-1"></i>
+
+                {% if bookmark_list %}
+                  Speichern
+                {% else %}
+                  Merkliste erstellen
+                {% endif %}
+
+              </button>
+
+              {% if bookmark_list %}
+
+                <a href="{% url 'bookmarks:detail' bookmark_list.pk %}"
+                   class="btn btn-outline-secondary">
+                  Abbrechen
+                </a>
+
+              {% else %}
+
+                <a href="{% url 'bookmarks:overview' %}"
+                   class="btn btn-outline-secondary">
+                  Abbrechen
+                </a>
+
+              {% endif %}
+
+            </div>
+
+          </form>
+
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+{% endblock %}

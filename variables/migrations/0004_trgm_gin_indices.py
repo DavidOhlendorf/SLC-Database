@@ -1,6 +1,8 @@
 from django.db import migrations
 
 SQL_FORWARDS = """
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
 CREATE INDEX IF NOT EXISTS ix_variable_varlab_trgm
   ON variables_variable
   USING gin (lower(varlab) gin_trgm_ops);

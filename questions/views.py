@@ -53,6 +53,7 @@ from search.services.questions import (
     sort_question_groups,
 )
 
+from bookmarks.services import attach_bookmark_flags
 
 
 # ---- Allgemeine Helper-Funktionen ---------------------------------------
@@ -212,6 +213,11 @@ class QuestionListView(View):
             ],
             "show_relevance": settings.DEBUG and bool(q),
         }
+
+        attach_bookmark_flags(
+            request.user,
+            question_groups=page_obj.object_list,
+        )
 
         return render(
             request,
@@ -388,6 +394,7 @@ class QuestionDetail(DetailView):
             "has_item_variable": any(it.get("variable") for it in question.items),
             "has_ao_variable": any(ao.get("variable") for ao in question.answer_options),
             "has_ao_value": any(ao.get("value") for ao in question.answer_options),
+            "question_is_bookmarked": question.bookmark_lists.filter(user=self.request.user).exists(),
         })
         return ctx
     

@@ -28,6 +28,8 @@ from .services.page_cleanup import apply_question_removals_from_page
 
 from search.services.pages import search_pages, sort_pages
 
+from bookmarks.services import attach_bookmark_flags
+
 # Session-Key für verwaiste Fragen-Review
 ORPHAN_REVIEW_SESSION_KEY = "orphan_review"
 
@@ -348,6 +350,11 @@ class WavePageListView(View):
             "show_relevance": settings.DEBUG and bool(q),
         }
 
+        attach_bookmark_flags(
+            request.user,
+            pages=page_obj.object_list,
+        )
+
         return render(
             request,
             self.template_name,
@@ -472,6 +479,7 @@ class WavePageDetailView(DetailView):
         ctx["page_questions_filtered"] = page_questions_qs
         ctx["survey"] = active_wave.survey if active_wave and active_wave.survey_id else None 
         ctx["page_is_locked"] = page_is_locked
+        ctx["page_is_bookmarked"] = page.bookmark_lists.filter(user=self.request.user).exists()
         ctx["edit_question_allowed_waves"] = waves_qs.filter(is_locked=False)
         
         ctx["has_qml"] = qml_file is not None

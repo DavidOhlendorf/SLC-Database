@@ -39,6 +39,8 @@ from search.services.variables import (
 
 from .vallab_service import ValLabError, create_vallab, update_vallab, delete_vallab  
 
+from bookmarks.services import attach_bookmark_flags
+
 
 
 
@@ -162,6 +164,11 @@ class VariableListView(View):
             ],
             "show_relevance": settings.DEBUG and bool(q),
         }
+
+        attach_bookmark_flags(
+            request.user,
+            variable_groups=page_obj.object_list,
+        )
 
         return render(
             request,
@@ -505,6 +512,10 @@ class VariableDetail(DetailView):
             locked_via_triad
             or locked_via_m2m
         )
+
+        ctx["variable_is_bookmarked"] = variable.bookmark_lists.filter(
+            user=self.request.user
+        ).exists()
 
         ctx["back_url"] = back_url
 

@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     'waves.apps.WavesConfig',
     'questions.apps.QuestionsConfig',
     'pages.apps.PagesConfig',
+    'bookmarks.apps.BookmarksConfig',
     
     ]
 

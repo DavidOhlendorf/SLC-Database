@@ -8,6 +8,7 @@
     <script src="{% static 'js/builder/question_reuse_modal.js' %}"></script>
     <script src="{% static 'js/ui/tooltips.js' %}"></script>
     <script src="{% static 'js/builder/clipboard_table.js' %}"></script>
+    <script src="{% static 'js/ui/bookmarks.js' %}"></script>
 {% endblock %}
 
 
@@ -30,72 +31,75 @@
           </h1>
         </div>
         <div class="flex-shrink-0">
-          {% if perms.accounts.can_edit_slc %}
-            <div class="d-flex align-items-center gap-2">
+          <div class="d-flex align-items-center gap-2">
 
-              {% if active_wave %}
-                <button type="button"
-                        class="btn btn-link btn-lg icon-action--tone tone-question p-0"
-                        title="Frage unverändert in einer anderen Befragung verwenden"
-                        data-bs-toggle="modal"
-                        data-bs-target="#questionReuseModal">
-                  <i class="fa-regular fa-copy"></i>
-                </button>
-              {% else %}
-                <span class="d-inline-block"
-                      tabindex="0"
-                      data-bs-toggle="tooltip"
-                      data-bs-title="Bitte zuerst eine Befragung auswählen, damit die Frage und ihre Variablen eindeutig übernommen werden können.">
+            {% include "bookmarks/_bookmark_button.html" with kind="question" object_id=question.pk is_bookmarked=question_is_bookmarked tone="tone-question" only %}
+
+            {% if perms.accounts.can_edit_slc %}
+
+                {% if active_wave %}
                   <button type="button"
                           class="btn btn-link btn-lg icon-action--tone tone-question p-0"
-                          disabled>
+                          title="Frage unverändert in einer anderen Befragung verwenden"
+                          data-bs-toggle="modal"
+                          data-bs-target="#questionReuseModal">
                     <i class="fa-regular fa-copy"></i>
                   </button>
-                </span>
-              {% endif %}
+                {% else %}
+                  <span class="d-inline-block"
+                        tabindex="0"
+                        data-bs-toggle="tooltip"
+                        data-bs-title="Bitte zuerst eine Befragung auswählen, damit die Frage und ihre Variablen eindeutig übernommen werden können.">
+                    <button type="button"
+                            class="btn btn-link btn-lg icon-action--tone tone-question p-0"
+                            disabled>
+                      <i class="fa-regular fa-copy"></i>
+                    </button>
+                  </span>
+                {% endif %}
 
-              <button type="button"
-                      class="btn btn-link btn-lg icon-action--tone tone-question p-0"
-                      title="Neue Version dieser Frage anlegen"
-                      data-bs-toggle="modal"
-                      data-bs-target="#questionVersionModal">
-                <i class="fa-solid fa-code-branch"></i>
-              </button>
+                <button type="button"
+                        class="btn btn-link btn-lg icon-action--tone tone-question p-0"
+                        title="Neue Version dieser Frage anlegen"
+                        data-bs-toggle="modal"
+                        data-bs-target="#questionVersionModal">
+                  <i class="fa-solid fa-code-branch"></i>
+                </button>
 
-              {% if question_is_locked %}
-                <span class="d-inline-block"
-                      tabindex="0"
-                      data-bs-toggle="tooltip"
-                      data-bs-title="Diese Frage ist Teil einer abgeschlossenen Befragung und kann hier nicht bearbeitet werden.">
-                  <button type="button"
-                          class="btn btn-link btn-lg icon-action--tone tone-question p-0"
-                          disabled>
+                {% if question_is_locked %}
+                  <span class="d-inline-block"
+                        tabindex="0"
+                        data-bs-toggle="tooltip"
+                        data-bs-title="Diese Frage ist Teil einer abgeschlossenen Befragung und kann hier nicht bearbeitet werden.">
+                    <button type="button"
+                            class="btn btn-link btn-lg icon-action--tone tone-question p-0"
+                            disabled>
+                      <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                  </span>
+
+                {% elif active_wave and active_page %}
+                  <a class="btn btn-link btn-lg icon-action--tone tone-question p-0"
+                    title="Frage bearbeiten"
+                    href="{% url 'questions:question_edit' question.id %}?page={{ active_page.id }}&wave={{ active_wave.id }}">
                     <i class="fa-solid fa-pen-to-square"></i>
-                  </button>
-                </span>
+                  </a>
 
-              {% elif active_wave and active_page %}
-                <a class="btn btn-link btn-lg icon-action--tone tone-question p-0"
-                  title="Frage bearbeiten"
-                  href="{% url 'questions:question_edit' question.id %}?page={{ active_page.id }}&wave={{ active_wave.id }}">
-                  <i class="fa-solid fa-pen-to-square"></i>
-                </a>
-
-              {% else %}
-                <span class="d-inline-block"
-                      tabindex="0"
-                      data-bs-toggle="tooltip"
-                      data-bs-title="Bearbeiten ist nur möglich, wenn die Frage in der ausgewählten Befragung einer Seite zugeordnet ist.">
-                  <button type="button"
-                          class="btn btn-link btn-lg icon-action--tone tone-question p-0"
-                          disabled>
-                    <i class="fa-solid fa-pen-to-square"></i>
-                  </button>
-                </span>
-              
-              {% endif %}
-            </div>
-          {% endif %}
+                {% else %}
+                  <span class="d-inline-block"
+                        tabindex="0"
+                        data-bs-toggle="tooltip"
+                        data-bs-title="Bearbeiten ist nur möglich, wenn die Frage in der ausgewählten Befragung einer Seite zugeordnet ist.">
+                    <button type="button"
+                            class="btn btn-link btn-lg icon-action--tone tone-question p-0"
+                            disabled>
+                      <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                  </span>
+                
+                {% endif %}
+            {% endif %}
+          </div>
         </div>
       </div>
     </header>
@@ -598,6 +602,8 @@
     {% include "questions/_variable_quickcreate_modal.html" %}
     {% include "questions/_question_reuse_modal.html" %}
   {% endif %}
+
+  {% include "bookmarks/_bookmark_modal.html" %}
 
 {% endblock %}
 
