@@ -8,7 +8,10 @@ from accounts.mixins import EditorRequiredMixin
 
 from .forms import SurveyExportForm, BookmarkExportForm
 
-from .question_exports import export_questions_compact
+from .question_exports import (
+    export_questions_compact,
+    export_questions_detail,
+)
 
 
 class ExportCenterView(EditorRequiredMixin, TemplateView):
@@ -84,6 +87,15 @@ class ExportCenterView(EditorRequiredMixin, TemplateView):
                         wave=form.cleaned_data["wave"],
                     )
 
+                if (
+                    source == "survey"
+                    and export_type == "questions_detail"
+                ):
+                    return export_questions_detail(
+                        survey=form.cleaned_data["survey"],
+                        wave=form.cleaned_data["wave"],
+                    )
+                
                 form.add_error(
                     None,
                     "Dieser Exporttyp steht noch nicht zur Verfügung.",

@@ -27,9 +27,17 @@ document.addEventListener("DOMContentLoaded", function () {
             exportTypeSelect.value = "questions_compact";
         }
 
-        // Aktuell steht nur der kompakte Fragenexport zur Verfügung.
+        const availableExportTypes = [
+            "questions_compact",
+            "questions_detail",
+        ];
+
         exportButton.disabled = !surveySelect.value ||
-            exportTypeSelect.value !== "questions_compact";
+            !availableExportTypes.includes(exportTypeSelect.value) ||
+            (
+                exportTypeSelect.value === "questions_detail" &&
+                !hasWave
+            );
     }
 
     function updateWaves() {
