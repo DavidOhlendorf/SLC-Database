@@ -1,0 +1,66 @@
+<div class="card entity-card {{ item.tone }} mb-2">
+
+  <div class="card-body p-3 d-flex align-items-start gap-3">
+
+    <!-- Inhalt des gespeicherten Elements -->
+    <a href="{{ item.detail_url }}?back={{ request.get_full_path|urlencode }}"
+       target="_blank"
+       rel="noopener noreferrer"
+       class="flex-grow-1 text-reset text-decoration-none text-break"
+       title="Detailseite in neuem Tab öffnen">
+
+      <div class="d-flex align-items-center gap-2 mb-2">
+
+        <span class="badge entity-badge {{ item.tone }}">
+          {{ item.label }}
+        </span>
+
+        <i class="fa-solid fa-arrow-up-right-from-square
+                  small tone-text ms-auto"
+           aria-hidden="true"></i>
+
+      </div>
+
+      <h6 class="mb-1">
+        {{ item.title|truncatechars:300 }}
+      </h6>
+
+      {% if item.subtitle %}
+        <p class="small text-muted mb-1">
+          {{ item.subtitle|truncatechars:250 }}
+        </p>
+      {% endif %}
+
+      {% if item.meta %}
+        <div class="small text-muted">
+          {{ item.meta }}
+        </div>
+      {% endif %}
+
+    </a>
+
+    <!-- Element aus dieser Liste entfernen -->
+    <form method="post"
+          class="flex-shrink-0"
+          action="{% url 'bookmarks:remove_item' selected_list.pk item.kind item.id %}">
+
+      {% csrf_token %}
+
+      <input type="hidden"
+             name="type"
+             value="{{ selected_type }}">
+
+      <button type="submit"
+              class="btn btn-link btn-sm text-secondary p-0"
+              title="Aus Merkliste entfernen"
+              aria-label="Aus Merkliste entfernen">
+
+        <i class="fa-solid fa-xmark"></i>
+
+      </button>
+
+    </form>
+
+  </div>
+
+</div>

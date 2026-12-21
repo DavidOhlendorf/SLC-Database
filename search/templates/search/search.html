@@ -4,6 +4,7 @@
 
 {% block extra_js %}
   <script src="{% static 'js/search/searchfilter.js' %}"></script>
+  <script src="{% static 'js/ui/bookmarks.js' %}"></script>
 {% endblock %}
 
 
@@ -305,5 +306,7 @@
       <p class="muted">Keine Variablen gefunden.</p>
     {% endif %}
   {% endif %}
+
+  {% include "bookmarks/_bookmark_modal.html" %}
 
 {% endblock %}

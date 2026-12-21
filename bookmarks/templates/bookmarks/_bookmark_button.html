@@ -1,0 +1,12 @@
+<button type="button"
+        class="btn btn-link {% if compact %}btn-sm{% else %}btn-lg{% endif %} icon-action--tone {{ tone }} p-0"
+        title="Merklisten"
+        aria-label="Merklisten"
+        data-bookmark-url="{% url 'bookmarks:membership' kind object_id %}"
+        data-bs-toggle="modal"
+        data-bs-target="#bookmarkModal">
+
+  <i class="{% if is_bookmarked %}fa-solid{% else %}fa-regular{% endif %} fa-bookmark"
+     aria-hidden="true"></i>
+
+</button>

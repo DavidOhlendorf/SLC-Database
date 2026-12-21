@@ -14,11 +14,15 @@
         </div>
       </div>
 
-      {% if show_relevance %}
-        <span class="text-muted small flex-shrink-0">
-          Relevanz: {{ page.relevance }}
-        </span>
-      {% endif %}
+      <div class="d-flex align-items-center gap-2 flex-shrink-0">
+        {% if show_relevance %}
+          <span class="text-muted small">
+            Relevanz: {{ page.relevance }}
+          </span>
+        {% endif %}
+
+        {% include "bookmarks/_bookmark_button.html" with kind="page" object_id=page.pk is_bookmarked=page.is_bookmarked tone="tone-survey" compact=True %}
+      </div>
     </div>
 
 

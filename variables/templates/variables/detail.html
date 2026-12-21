@@ -6,6 +6,7 @@
   <script src="{% static 'js/ui/tooltips.js' %}"></script>
    <script src="{% static 'js/builder/clipboard_table.js' %}"></script>
    <script src="{% static 'js/ui/vallab_detail.js' %}"></script>
+   <script src="{% static 'js/ui/bookmarks.js' %}"></script>
 {% endblock %}
 
 
@@ -33,30 +34,39 @@
         </div>
 
         <div class="flex-shrink-0">
-          {% if perms.accounts.can_edit_slc %}
-            {% if variable_is_locked %}
-              <span
-                class="d-inline-block"
-                tabindex="0"
-                data-bs-toggle="tooltip"
-                data-bs-title="Diese Variable ist Teil einer abgeschlossenen Befragung und kann hier nicht bearbeitet werden.">
+          <div class="d-flex align-items-center gap-2">
 
-                <button
-                  type="button"
+            {% include "bookmarks/_bookmark_button.html" with kind="variable" object_id=variable.pk is_bookmarked=variable_is_bookmarked tone="tone-variable" only %}
+
+            {% if perms.accounts.can_edit_slc %}
+
+              {% if variable_is_locked %}
+                <span
+                  class="d-inline-block"
+                  tabindex="0"
+                  data-bs-toggle="tooltip"
+                  data-bs-title="Diese Variable ist Teil einer abgeschlossenen Befragung und kann hier nicht bearbeitet werden.">
+
+                  <button
+                    type="button"
+                    class="btn btn-link btn-lg icon-action--tone tone-variable p-0"
+                    disabled>
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </button>
+
+                </span>
+              {% else %}
+                <a
                   class="btn btn-link btn-lg icon-action--tone tone-variable p-0"
-                  disabled>
+                  title="Variable bearbeiten"
+                  href="{% url 'variables:variable_edit' variable.pk %}?back={{ request.get_full_path|urlencode }}">
                   <i class="fa-solid fa-pen-to-square"></i>
-                </button>
-              </span>
-            {% else %}
-              <a
-                class="btn btn-link btn-lg icon-action--tone tone-variable p-0"
-                title="Variable bearbeiten"
-                href="{% url 'variables:variable_edit' variable.pk %}?back={{ request.get_full_path|urlencode }}">
-                <i class="fa-solid fa-pen-to-square"></i>
-              </a>
+                </a>
+              {% endif %}
+
             {% endif %}
-          {% endif %}
+
+          </div>
         </div>
       </div>
     </header>
@@ -502,4 +512,7 @@
     </div>
 
   </div>
+
+  {% include "bookmarks/_bookmark_modal.html" %}
+
 {% endblock %}

@@ -1,8 +1,14 @@
 {# Eine konkrete Variable innerhalb einer Familienkarte #}
 
-<h6 class="card-title mb-1">
-  {{ variable.varname }}
-</h6>
+<div class="d-flex justify-content-between align-items-start gap-3">
+  <h6 class="card-title mb-1">
+    {{ variable.varname }}
+  </h6>
+
+  <div class="flex-shrink-0">
+    {% include "bookmarks/_bookmark_button.html" with kind="variable" object_id=variable.pk is_bookmarked=variable.is_bookmarked tone="tone-variable" compact=True %}
+  </div>
+</div>
 
 {% if variable.varlab %}
   <p class="mb-2">

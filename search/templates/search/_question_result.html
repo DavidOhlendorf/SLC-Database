@@ -1,15 +1,25 @@
 {% load pv_formatting %}
 
     {# Anzeige der Versionsgruppe, falls vorhanden #}
-    {% if item.is_version_group %}
-        <p class="text-muted small mb-1">
-        Version {{ question.version_number }}
-        </p>
-    {% endif %}
+    <div class="d-flex justify-content-between align-items-start gap-3">
+        <div class="flex-grow-1">
 
-    <h6 class="card-title mb-2">
-        {{ question.questiontext|pv_plain|truncatechars:1200 }}
-    </h6>
+            {% if item.is_version_group %}
+            <p class="text-muted small mb-1">
+                Version {{ question.version_number }}
+            </p>
+            {% endif %}
+
+            <h6 class="card-title mb-2">
+            {{ question.questiontext|pv_plain|truncatechars:1200 }}
+            </h6>
+
+        </div>
+
+        <div class="flex-shrink-0">
+            {% include "bookmarks/_bookmark_button.html" with kind="question" object_id=question.pk is_bookmarked=question.is_bookmarked tone="tone-question" compact=True %}
+        </div>
+    </div>
 
     {# Anzeige des Fragetexts #}
     {% if question.question_type %}

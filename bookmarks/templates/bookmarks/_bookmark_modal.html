@@ -1,0 +1,93 @@
+<div class="modal fade"
+     id="bookmarkModal"
+     tabindex="-1"
+     aria-labelledby="bookmarkModalLabel"
+     aria-hidden="true">
+
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+
+      <div class="modal-header">
+
+        <h5 class="modal-title" id="bookmarkModalLabel">
+          <i class="fa-regular fa-bookmark me-2"></i>
+          Merklisten
+        </h5>
+
+        <button type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+                aria-label="Schließen">
+        </button>
+
+      </div>
+
+      <div class="modal-body">
+
+        <p class="text-muted small">
+          Wähle die Listen, in denen dieses Element
+          gespeichert werden soll.
+        </p>
+
+        <!-- Fehlermeldungen -->
+        <div id="bookmarkError"
+             class="alert alert-danger d-none"
+             role="alert">
+        </div>
+
+        <!-- Vorhandene Merklisten -->
+        <div id="bookmarkListContainer"
+             class="list-group mb-3"
+             aria-live="polite">
+        </div>
+
+        <hr>
+
+        <!-- Neue Merkliste erstellen -->
+        <form id="bookmarkCreateForm">
+
+          {% csrf_token %}
+
+          <label for="bookmarkListName"
+                 class="form-label fw-semibold small">
+            Neue Merkliste erstellen
+          </label>
+
+          <div class="input-group">
+
+            <input type="text"
+                   id="bookmarkListName"
+                   name="name"
+                   class="form-control"
+                   placeholder="Name der Merkliste"
+                   maxlength="200"
+                   required>
+
+            <button type="submit"
+                    class="btn btn-outline-secondary"
+                    title="Merkliste erstellen"
+                    aria-label="Merkliste erstellen">
+
+              <i class="fa-solid fa-plus"></i>
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+      <div class="modal-footer">
+
+        <button type="button"
+                class="btn btn-outline-secondary"
+                data-bs-dismiss="modal">
+          Fertig
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+</div>

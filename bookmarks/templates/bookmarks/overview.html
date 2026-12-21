@@ -1,0 +1,303 @@
+
+{% extends "main.html" %}
+
+{% block content %}
+
+  <!-- Navigation -->
+  <div class="mb-3">
+    <a href="{% url 'accounts:account_overview' %}"
+       class="text-decoration-none text-secondary">
+      <i class="fa-solid fa-arrow-left me-1"></i>
+      Mein Bereich
+    </a>
+  </div>
+
+  <!-- Überschrift -->
+  <div class="d-flex flex-wrap justify-content-between
+              align-items-center gap-3 mb-4">
+
+    <div>
+      <h1 class="mb-1">Merklisten</h1>
+      <p class="text-muted mb-0">
+        Verwalte deine persönlich gespeicherten Inhalte.
+      </p>
+    </div>
+
+    <a href="{% url 'bookmarks:create' %}"
+       class="btn btn-outline-secondary">
+      <i class="fa-solid fa-plus me-1"></i>
+      Neue Merkliste
+    </a>
+
+  </div>
+
+  <div class="row g-3">
+
+    <!-- Linke Spalte: Listen -->
+    <div class="col-12 col-lg-4">
+
+      <div class="card shadow-sm">
+        <div class="card-header fw-semibold">
+          Meine Listen
+        </div>
+
+        <div class="list-group list-group-flush">
+
+          {% for item in bookmark_lists %}
+
+            <a href="{% url 'bookmarks:detail' item.pk %}?type={{ selected_type }}"
+              class="list-group-item list-group-item-action
+                      py-3
+                      {% if item.pk == selected_list.pk %}active{% endif %}"
+              {% if item.pk == selected_list.pk %}
+                aria-current="true"
+              {% endif %}>
+
+              <div class="d-flex align-items-center gap-2">
+
+                <i class="fa-regular fa-bookmark"></i>
+
+                <span class="fw-semibold text-break">
+                  {{ item.name }}
+                </span>
+
+                <span class="badge rounded-pill bg-body-secondary
+                            text-body ms-auto">
+                  {{ item.item_count }}
+                </span>
+
+              </div>
+
+            </a>
+
+          {% empty %}
+
+            <div class="p-3 text-muted small">
+              Du hast noch keine Merklisten erstellt.
+            </div>
+
+          {% endfor %}
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Rechte Spalte: Ausgewählte Liste -->
+    <div class="col-12 col-lg-8">
+
+      {% if selected_list %}
+
+        <div class="card shadow-sm">
+          <div class="card-body p-4">
+
+            <!-- Titel und Aktionen -->
+            <div class="d-flex justify-content-between
+                        align-items-start gap-3 mb-3">
+
+              <h2 class="h5 mb-0">
+                {{ selected_list.name }}
+              </h2>
+
+              <div class="d-flex gap-2 flex-shrink-0">
+
+                <a href="{% url 'bookmarks:edit' selected_list.pk %}"
+                   class="btn btn-sm btn-outline-secondary"
+                   title="Merkliste bearbeiten"
+                   aria-label="Merkliste bearbeiten">
+                  <i class="fa-solid fa-pen"></i>
+                </a>
+
+                <button type="button"
+                        class="btn btn-sm btn-outline-danger"
+                        data-bs-toggle="modal"
+                        data-bs-target="#deleteBookmarkModal"
+                        title="Merkliste löschen"
+                        aria-label="Merkliste löschen">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+
+              </div>
+
+            </div>
+
+            {% if selected_list.description %}
+              <div class="text-muted small mb-3">
+                {{ selected_list.description|linebreaksbr }}
+              </div>
+            {% endif %}
+
+            <hr>
+
+            <!-- Filterung nach Elementtyp -->
+            <div class="d-flex flex-wrap gap-2 mb-3">
+
+              {% for key, label, count in bookmark_filters %}
+
+                <a href="{% url 'bookmarks:detail' selected_list.pk %}?type={{ key }}"
+                  class="btn btn-sm
+                          {% if selected_type == key %}
+                            btn-secondary
+                          {% else %}
+                            btn-outline-secondary
+                          {% endif %}"
+                  {% if selected_type == key %}
+                    aria-current="true"
+                  {% endif %}>
+
+                  {{ label }} ({{ count }})
+
+                </a>
+
+              {% endfor %}
+
+            </div>
+
+            <!-- Gespeicherte Elemente -->
+            {% if bookmark_items %}
+
+              {% for item in bookmark_items %}
+
+                {% include "bookmarks/_bookmark_item.html" %}
+
+              {% endfor %}
+
+            {% else %}
+
+              <div class="text-center text-muted py-5">
+
+                <i class="fa-regular fa-bookmark
+                          fs-2 d-block mb-3"></i>
+
+                {% if selected_list.item_count %}
+
+                  <p class="mb-0">
+                    Diese Merkliste enthält keine Elemente
+                    des ausgewählten Typs.
+                  </p>
+
+                {% else %}
+
+                  <p class="mb-1">
+                    Diese Merkliste enthält noch keine Elemente.
+                  </p>
+
+                  <p class="small mb-0">
+                    Über das Lesezeichensymbol auf den Detailseiten
+                    kannst du Elemente hinzufügen.
+                  </p>
+
+                {% endif %}
+
+              </div>
+
+            {% endif %}
+
+          </div>
+        </div>
+
+      {% else %}
+
+        <div class="card shadow-sm">
+          <div class="card-body text-center py-5">
+
+            <i class="fa-regular fa-bookmark
+                      fs-2 text-secondary d-block mb-3"></i>
+
+            <h2 class="h5">
+              Erstelle deine erste Merkliste
+            </h2>
+
+            <p class="text-muted mb-3">
+              Sammle Seiten, Fragen und Variablen
+              in persönlichen Listen.
+            </p>
+
+            <a href="{% url 'bookmarks:create' %}"
+               class="btn btn-outline-secondary">
+              <i class="fa-solid fa-plus me-1"></i>
+              Neue Merkliste
+            </a>
+
+          </div>
+        </div>
+
+      {% endif %}
+
+    </div>
+
+  </div>
+
+  <!-- Bestätigung beim Löschen -->
+  {% if selected_list %}
+
+    <div class="modal fade"
+         id="deleteBookmarkModal"
+         tabindex="-1"
+         aria-labelledby="deleteBookmarkModalLabel"
+         aria-hidden="true">
+
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+          <div class="modal-header">
+
+            <h5 class="modal-title"
+                id="deleteBookmarkModalLabel">
+              Merkliste löschen
+            </h5>
+
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Schließen">
+            </button>
+
+          </div>
+
+          <div class="modal-body">
+
+            <p>
+              Möchtest du die Merkliste
+              <strong>{{ selected_list.name }}</strong>
+              wirklich löschen?
+            </p>
+
+            <p class="text-muted small mb-0">
+              Das hat keine Auswirkungen auf andere Inhalte der SLCDB
+              Nur die Merkliste wird entfernt.
+            </p>
+
+          </div>
+
+          <div class="modal-footer">
+
+            <button type="button"
+                    class="btn btn-outline-secondary"
+                    data-bs-dismiss="modal">
+              Abbrechen
+            </button>
+
+            <form method="post"
+                  action="{% url 'bookmarks:delete' selected_list.pk %}">
+
+              {% csrf_token %}
+
+              <button type="submit"
+                      class="btn btn-danger">
+                <i class="fa-solid fa-trash me-1"></i>
+                Löschen
+              </button>
+
+            </form>
+
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+  {% endif %}
+
+{% endblock %}

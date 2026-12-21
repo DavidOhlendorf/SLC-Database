@@ -4,6 +4,7 @@
 
 {% block extra_js %}
   <script src="{% static 'js/search/searchfilter.js' %}"></script>
+  <script src="{% static 'js/ui/bookmarks.js' %}"></script>
 {% endblock %}
 
 {% block content %}
@@ -328,5 +329,7 @@
     </nav>
 
   {% endif %}
+  
+  {% include "bookmarks/_bookmark_modal.html" %}
 
 {% endblock %}

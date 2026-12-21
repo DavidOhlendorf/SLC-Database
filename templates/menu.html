@@ -134,15 +134,13 @@
                 </a>
               </li>
 
-              <!-- Merklisten: späteres Feature -->
+              <!-- Merklisten -->
               <li>
-                <span class="dropdown-item disabled"
-                      aria-disabled="true"
-                      title="Demnächst verfügbar">
-                  <i class="fa-regular fa-bookmark me-2"></i>
+                <a class="dropdown-item"
+                  href="{% url 'bookmarks:overview' %}">
+                  <i class="fa-regular fa-bookmark me-2 text-secondary"></i>
                   Merklisten
-                  <span class="small ms-2">(Demnächst)</span>
-                </span>
+                </a>
               </li>
 
               <li><hr class="dropdown-divider"></li>
