@@ -22,7 +22,7 @@ def format_value_labels(vallab):
 
     if len(values) > 50:
         return (
-            f"{len(values)} Wertelabel"
+            f"{len(values)} Wertelabel "
             "(aufgrund des Umfangs nicht dargestellt)"
         )
 
