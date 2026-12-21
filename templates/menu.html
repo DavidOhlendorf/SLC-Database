@@ -143,6 +143,17 @@
                 </a>
               </li>
 
+              <!-- Datenexport -->
+              {% if perms.accounts.can_edit_slc %}
+                <li>
+                  <a class="dropdown-item"
+                    href="{% url 'exports:overview' %}">
+                    <i class="fa-solid fa-file-excel me-2 text-secondary"></i>
+                    Datenexport
+                  </a>
+                </li>
+              {% endif %}
+
               <li><hr class="dropdown-divider"></li>
 
               <!-- Abmelden -->
