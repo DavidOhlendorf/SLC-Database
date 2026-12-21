@@ -3,59 +3,53 @@ Konfiguration der aktuellen Release-Ankündigung.
 """
 
 CURRENT_RELEASE = {
-    "version": "v1.4.0",
-    "title": "Neue Version der SLC-Datenbank",
+    "version": "v1.5.0",
+    "title": "Weihnachtsupdate der SLCDB",
     "date": "Dezember 2026",
 
     "release_url": (
-        "https://github.com/DavidOhlendorf/SLC-Database/releases/tag/v1.4.0"
+        "https://github.com/DavidOhlendorf/SLC-Database/releases/tag/v1.5.0"
     ),
 
     "highlights": [
         {
-            "title": "Wertelabel bearbeiten",
+            "title": "Persönliche Merklisten",
             "description": (
-                "Wertelabel können jetzt direkt in der Web-App erstellt "
-                "und bearbeitet werden. Bestehende Wertelabelcontainer "
-                "lassen sich durchsuchen, wiederverwenden, duplizieren "
-                "und verwalten. Eine eigene Übersicht ist über den "
-                "Menüpunkt „Variablen“ erreichbar."
+                "Seiten, Fragen und Variablen können jetzt in "
+                "persönlichen Merklisten gesammelt werden. "
+                "Elemente lassen sich direkt aus den Suchergebnissen, "
+                "den Katalogen und den Detailseiten zu einer oder "
+                "mehreren Merklisten hinzufügen. Die Verwaltung "
+                "erfolgt im persönlichen Bereich."
             ),
         },
         {
-            "title": "Antwortoptionen und Wertelabel kopieren",
+            "title": "Datenexport von Befragungen",
             "description": (
-                "Antwortoptionen und Wertelabel können jetzt "
-                "über die Zwischenablage kopiert und bei der Bearbeitung "
-                "eingefügt werden. Auch die Übernahme aus tabellarischen "
-                "Daten, beispielsweise aus Excel, ist möglich."
+                "Über den neuen Bereich Datenexport können "
+                "Befragungen und einzelne Befragtengruppen "
+                "als Excel-Dateien exportiert werden. "
+                "Zur Verfügung stehen eine kompakte und eine "
+                "detaillierte Fragenübersicht sowie eine "
+                "Variablenübersicht."
             ),
         },
         {
-            "title": "Navigation über Schlagworte",
+            "title": "Datenexport von Merklisten",
             "description": (
-                "Schlagworte sind jetzt in den Suchergebnissen und auf "
-                "den Detailseiten anklickbar. Die Suche kann nach "
-                "mehreren Schlagworten gleichzeitig gefiltert und "
-                "mit einer Freitextsuche kombiniert werden."
+                "Auch persönliche Merklisten können als "
+                "Excel-Dateien exportiert werden. Dabei können "
+                "wahlweise alle enthaltenen Elemente oder "
+                "ausschließlich Seiten, Fragen oder Variablen "
+                "exportiert werden."
             ),
         },
         {
-            "title": "Core und Episodes",
+            "title": "Technische Aktualisierungen",
             "description": (
-                "Die Fragebogenteile Core und Episodes werden nun "
-                "eigenständig in der Datenbank abgebildet. "
-                "Die Befragungsansichten und der Fragebogeneditor "
-                "wurden entsprechend angepasst."
-            ),
-        },
-        {
-            "title": "Abgleich mit Stata-Datensätzen",
-            "description": (
-                "Für Administrator*innen steht eine neue Routine zur "
-                "Verfügung, mit der sich Variablennamen, Variablenlabels "
-                "und Wertelabel zwischen der SLC-Datenbank und "
-                "Stata-Datensätzen automatisiert abgleichen lassen."
+                "Die technischen Grundlagen der Web-App "
+                "wurden aktualisiert und aktuelle "
+                "Sicherheitsupdates eingespielt."
             ),
         },
     ],
