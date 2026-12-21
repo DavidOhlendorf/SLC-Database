@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const surveySelect = document.getElementById("id_survey");
     const waveSelect = document.getElementById("id_wave");
     const exportTypeSelect = document.getElementById("id_export_type");
+    const exportButton = document.getElementById("exportButton");
 
     // Bei Merklisten ist diese Logik nicht erforderlich.
     if (!surveySelect || !waveSelect || !exportTypeSelect) {
@@ -25,6 +26,10 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!hasWave && exportTypeSelect.value === "questions_detail") {
             exportTypeSelect.value = "questions_compact";
         }
+
+        // Aktuell steht nur der kompakte Fragenexport zur Verfügung.
+        exportButton.disabled = !surveySelect.value ||
+            exportTypeSelect.value !== "questions_compact";
     }
 
     function updateWaves() {
@@ -54,6 +59,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     surveySelect.addEventListener("change", updateWaves);
     waveSelect.addEventListener("change", updateExportTypes);
+    exportTypeSelect.addEventListener("change", updateExportTypes);
 
     // Berücksichtigt auch die Vorauswahl über URL-Parameter.
     updateWaves();
