@@ -176,8 +176,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         } catch (error) {
 
+            if (!data) {
+                container.replaceChildren();
+            }
+
             showError(error.message);
             return false;
+
 
         } finally {
 
