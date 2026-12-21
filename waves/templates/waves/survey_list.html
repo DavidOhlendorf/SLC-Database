@@ -32,17 +32,37 @@
         <div class="col">
           <div class="card h-100 entity-card tone-survey">
             <div class="card-body position-relative">
-              {% if perms.accounts.can_edit_slc %}
-                <a href="{% url 'waves:survey_edit' survey.pk %}"
-                  class="btn btn-sm position-absolute top-0 end-0 m-2 icon-action--tone tone-survey"
-                  title="Bearbeiten">
-                  <i class="fa-solid fa-pen"></i>
-                </a>
-              {% endif %}
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
 
-              <h4 class="card-title mb-3">
-                {{ survey.name }}
-              </h4>
+                <h4 class="card-title mb-0">
+                  {{ survey.name }}
+                </h4>
+
+                {% if perms.accounts.can_edit_slc %}
+
+                  <div class="d-flex gap-1 flex-shrink-0">
+
+                    {% if survey.waves_list %}
+                      <a href="{% url 'exports:overview' %}?source=survey&amp;survey={{ survey.pk }}"
+                        class="btn btn-sm icon-action--tone tone-survey px-1"
+                        title="Datenexport"
+                        aria-label="Datenexport">
+                        <i class="fa-solid fa-file-excel"></i>
+                      </a>
+                    {% endif %}
+
+                    <a href="{% url 'waves:survey_edit' survey.pk %}"
+                      class="btn btn-sm icon-action--tone tone-survey px-1"
+                      title="Bearbeiten"
+                      aria-label="Befragung bearbeiten">
+                      <i class="fa-solid fa-pen"></i>
+                    </a>
+
+                  </div>
+
+                {% endif %}
+
+              </div>
 
               <div class="d-flex flex-wrap gap-2 mb-3">
                 <a href="{% url 'waves:survey_detail' survey.name %}?wave=all"
