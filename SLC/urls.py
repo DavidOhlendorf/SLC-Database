@@ -30,6 +30,7 @@ urlpatterns = [
     path('variables/', include('variables.urls')),
     path('pages/', include('pages.urls')),
     path('surveys/', include('waves.urls')),
+    path('exports/', include('exports.urls')),
 ]
 
 

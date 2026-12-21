@@ -117,6 +117,15 @@
                   <i class="fa-solid fa-trash"></i>
                 </button>
 
+                {% if perms.accounts.can_edit_slc and selected_list.item_count %}
+                  <a href="{% url 'exports:overview' %}?source=bookmark&amp;bookmark={{ selected_list.pk }}"
+                    class="btn btn-sm btn-outline-secondary"
+                    title="Merkliste exportieren"
+                    aria-label="Merkliste exportieren">
+                    <i class="fa-solid fa-file-excel"></i>
+                  </a>
+                {% endif %}
+
               </div>
 
             </div>

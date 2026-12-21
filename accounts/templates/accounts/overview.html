@@ -126,6 +126,45 @@
 
     </div>
 
+    <!-- Exportcenter -->
+    {% if perms.accounts.can_edit_slc %}
+
+      <div class="col">
+
+        <a href="{% url 'exports:overview' %}"
+          class="text-decoration-none text-reset d-block h-100">
+
+          <div class="card h-100 shadow-sm clickable-card">
+            <div class="card-body p-4 d-flex flex-column">
+
+              <div class="mb-3">
+                <i class="fa-solid fa-file-excel
+                          fs-3 text-secondary"></i>
+              </div>
+
+              <h2 class="h5 card-title">Datenexport</h2>
+
+              <p class="card-text text-muted">
+                Erstelle Excel-Exporte von Befragungen
+                und persönlichen Merklisten.
+              </p>
+
+              <div class="mt-auto pt-3">
+                <span class="text-primary fw-semibold">
+                  Datenexporte öffnen
+                  <i class="fa-solid fa-arrow-right ms-1"></i>
+                </span>
+              </div>
+
+            </div>
+          </div>
+
+        </a>
+
+      </div>
+
+    {% endif %}
+
   </div>
 
 {% endblock %}
