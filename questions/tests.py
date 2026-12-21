@@ -87,7 +87,10 @@ class QuestionVersionCreationTests(TestCase):
             cycle="Gruppe B",
             instrument=Wave.Instrument.CAWI,
         )
-        self.page = WavePage.objects.create(pagename="dem_01")
+        self.page = WavePage.objects.create(
+            pagename="dem_01",
+            questionnaire_part="core",
+        )
         self.page.waves.add(self.wave, self.second_wave)
 
     def test_create_version_copies_content_and_clears_variable_names(self):
@@ -258,7 +261,10 @@ class QuestionVersionModalViewTests(TestCase):
             cycle="Gruppe B",
             instrument=Wave.Instrument.CAWI,
         )
-        self.page = WavePage.objects.create(pagename="dem_modal")
+        self.page = WavePage.objects.create(
+            pagename="dem_modal",
+            questionnaire_part="core",
+        )
         self.page.waves.add(self.wave, self.second_wave)
         self.source = Question.objects.create(questiontext="Ausgangsfrage")
         self.url = reverse(
@@ -267,7 +273,7 @@ class QuestionVersionModalViewTests(TestCase):
         )
 
     def test_options_endpoint_returns_pages_and_available_waves(self):
-        response = self.client.get(self.url, {"wave": str(self.wave.id)})
+        response = self.client.get(self.url, {"survey": str(self.survey.id)})
 
         self.assertEqual(response.status_code, 200)
         data = response.json()
@@ -283,6 +289,7 @@ class QuestionVersionModalViewTests(TestCase):
         response = self.client.post(
             self.url,
             {
+                "survey_id": str(self.survey.id),
                 "page_id": str(self.page.id),
                 "wave_ids": [str(self.wave.id)],
                 "group_name": "Geschlecht",
